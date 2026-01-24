@@ -1,0 +1,4 @@
+-- A for expression
+para i sa 0..=10 {
+    dapat y = i;
+}

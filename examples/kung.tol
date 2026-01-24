@@ -1,0 +1,7 @@
+-- An if-else expression, without an else. Tol does NOT support `else` inside these expressions,
+-- so it's more like if-else-if statement. Last expression in the block is the value of the expression.
+kung tama {
+    23
+} kungdi 1 == 2 {
+    21
+}

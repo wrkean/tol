@@ -1,0 +1,7 @@
+-- A function definition. Last expression in the function block is returned.
+paraan function(foo na num32, bar na f32) f32 {
+    dapat x = foo;
+    dapat y = bar;
+
+    foo na f32 + bar
+}
