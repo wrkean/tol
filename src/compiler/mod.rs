@@ -8,7 +8,7 @@ use crate::{
         error::{CompilerError, ErrorReporter},
     },
     parser::Parser,
-    token::Token,
+    token::{Token, TokenKind},
 };
 
 pub mod compiler_config;
@@ -73,17 +73,22 @@ impl Compiler {
 
     fn get_tokens_from_source(&mut self) -> Vec<Token> {
         let source = self.ctx.get_source().unwrap();
-        let tok_iter = Token::lexer(source);
+        let source_len = source.len();
+        let mut tok_iter = TokenKind::lexer(source);
         let mut tokens = Vec::new();
         let mut errors = Vec::new();
-        for res in tok_iter {
+        while let Some(res) = tok_iter.next() {
             match res {
-                Ok(t) => tokens.push(t),
+                Ok(t) => tokens.push(Token::new(tok_iter.slice().to_string(), t, tok_iter.span())),
                 Err(e) => errors.push(e),
             }
         }
         self.ctx.error_reporter.errors_mut().extend(errors);
-        tokens.push(Token::Eof);
+        tokens.push(Token::new(
+            "<EOF>".to_string(),
+            TokenKind::Eof,
+            source_len..source_len + 1,
+        ));
 
         tokens
     }
