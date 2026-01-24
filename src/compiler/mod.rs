@@ -1,19 +1,47 @@
-use crate::compiler::error::ErrorReporter;
+use crate::compiler::{
+    compiler_config::Config,
+    error::{CompilerError, ErrorReporter},
+};
 
 pub mod compiler_config;
-pub mod driver;
 pub mod error;
 
-pub struct Compiler {
+pub struct CompilerCtx {
+    current_source: Option<String>,
     error_reporter: ErrorReporter,
-    source_code: String,
+}
+
+impl CompilerCtx {
+    pub fn new() -> Self {
+        Self {
+            current_source: None,
+            error_reporter: ErrorReporter::new(),
+        }
+    }
+
+    pub fn add_error(&mut self, err: CompilerError) {
+        self.error_reporter.add_error(err);
+    }
+
+    pub fn get_source(&self) -> Option<&str> {
+        self.current_source.as_deref()
+    }
+
+    pub fn new_source(&mut self, new_source: String) {
+        self.current_source = Some(new_source);
+    }
+}
+
+pub struct Compiler {
+    config: Config,
+    ctx: CompilerCtx,
 }
 
 impl Compiler {
-    pub fn new(source_code: String) -> Self {
+    pub fn new(config: Config) -> Self {
         Self {
-            error_reporter: ErrorReporter::new(),
-            source_code,
+            ctx: CompilerCtx::new(),
+            config,
         }
     }
 

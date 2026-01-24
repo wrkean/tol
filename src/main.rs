@@ -1,6 +1,6 @@
 use clap::Parser;
 
-use crate::compiler::{compiler_config::Config, driver::run_with_config};
+use crate::compiler::{Compiler, compiler_config::Config};
 
 mod common;
 mod compiler;
@@ -8,8 +8,6 @@ mod token;
 
 fn main() {
     let config = Config::parse();
-
-    if let Err(e) = run_with_config(config) {
-        eprintln!("{:?}", miette::Report::new(e));
-    }
+    let mut compiler = Compiler::new(config);
+    compiler.compile();
 }
