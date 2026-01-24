@@ -1,18 +1,22 @@
 #![allow(unused)]
 
+use std::{io, sync::Arc};
+
+use colored::Colorize;
 use miette::{Diagnostic, SourceSpan};
 use thiserror::Error;
 
+/// Main compiler error
 #[derive(Error, Debug, Diagnostic, Clone, Default, PartialEq)]
 pub enum CompilerError {
-    #[error("hindi naitapos na string")]
+    #[error("{}", "hindi naitapos na string".bright_red())]
     #[diagnostic(help("subukang lagyan ng isa pang `\"` bago matapos ang file"))]
     UnterminatedString {
         #[label("walang kapares na `\"`")]
         string_start: SourceSpan,
     },
 
-    #[error("hindi naitapos na string")]
+    #[error("{}", "hindi naitapos na string".bright_red())]
     // TODO: Suggest a string that supports multiline instead
     #[diagnostic(help("tanggalin ang newline at palitan ito ng `\"`"))]
     UnterminatedStringWithNewline {
@@ -23,13 +27,78 @@ pub enum CompilerError {
         newline_span: SourceSpan,
     },
 
-    #[error("maling ineskapong karakter")]
+    #[error("{}", "maling ineskapong karakter".bright_red())]
     InvalidEscapeCharacter {
         #[label("mali ito")]
         escaped_char: SourceSpan,
     },
 
+    #[error("{}", "mali sa I/O".bright_red())]
+    IO { message: String },
+
+    #[error("{}: {}", "may nakitang error".bright_red(), message.bright_cyan())]
+    Other { message: String },
+
     #[default]
-    #[error("May nakitang error")]
-    Other,
+    #[error("{}. {}", "Default error".bright_red(), "Ito ay isang bug.".bright_cyan())]
+    Default,
+}
+
+impl From<io::Error> for CompilerError {
+    fn from(value: io::Error) -> Self {
+        Self::IO {
+            message: value.to_string(),
+        }
+    }
+}
+
+/// Handles collection and reporting of errors.
+pub struct ErrorReporter {
+    errors: Vec<CompilerError>,
+    source_code: Option<String>,
+}
+
+impl ErrorReporter {
+    pub fn new() -> Self {
+        Self {
+            errors: Vec::new(),
+            source_code: None,
+        }
+    }
+
+    /// Add an error into the collection.
+    pub fn add_error(&mut self, error: CompilerError) -> &mut Self {
+        self.errors.push(error);
+
+        self
+    }
+
+    /// Affects how the report looks. With source code, errors are displayed with the
+    /// given source code. Used for errors that needs a span on the source code.
+    pub fn with_source_code(&mut self, source_code: String) -> &mut Self {
+        self.source_code = Some(source_code);
+
+        self
+    }
+
+    /// Report each error
+    pub fn report(self) {
+        match self.source_code {
+            Some(s) => {
+                let src = Arc::<str>::from(s);
+
+                for e in self.errors {
+                    eprintln!(
+                        "{:?}",
+                        miette::Report::new(e).with_source_code(Arc::clone(&src))
+                    );
+                }
+            }
+            None => {
+                for e in self.errors {
+                    eprintln!("{:?}", miette::Report::new(e));
+                }
+            }
+        }
+    }
 }

@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand};
 #[command(version, about, long_about = None)]
 pub struct Config {
     #[command(subcommand)]
-    subcommand: Command,
+    pub subcommand: Command,
 }
 
 #[derive(Subcommand)]
