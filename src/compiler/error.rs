@@ -33,7 +33,7 @@ pub enum CompilerError {
         escaped_char: SourceSpan,
     },
 
-    #[error("{}", "mali sa I/O".bright_red())]
+    #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
     IO { message: String },
 
     #[error("{}: {}", "may nakitang error".bright_red(), message.bright_cyan())]

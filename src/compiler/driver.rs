@@ -6,6 +6,7 @@ use std::{
 };
 
 use crate::compiler::{
+    Compiler,
     compiler_config::{Command, Config},
     error::CompilerError,
 };
@@ -14,6 +15,7 @@ pub fn run_with_config(config: Config) -> Result<(), CompilerError> {
     match config.subcommand {
         Command::Bago { path } => handle_bago(&path),
         Command::Gawin => todo!(),
+        Command::Andarin { path } => handle_andarin(path.as_deref()),
     }
 }
 
@@ -35,6 +37,19 @@ pub fn handle_bago(path: &Path) -> Result<(), CompilerError> {
     )?;
 
     Ok(())
+}
+
+pub fn handle_andarin(path: Option<&Path>) -> Result<(), CompilerError> {
+    match path {
+        Some(file) => {
+            let source = fs::read_to_string(file)?;
+            let mut compiler = Compiler::new(source);
+            compiler.compile();
+
+            Ok(())
+        }
+        None => todo!(),
+    }
 }
 
 fn ensure_git_exists() -> Result<(), CompilerError> {
