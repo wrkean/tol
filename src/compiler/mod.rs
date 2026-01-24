@@ -1,4 +1,5 @@
 pub mod compiler_config;
+pub mod error;
 
 pub struct Compiler {}
 

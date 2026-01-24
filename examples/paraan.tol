@@ -2,6 +2,3 @@
 paraan function(foo na num32, bar na f32) f32 {
     dapat x = foo;
     dapat y = bar;
-
-    foo na f32 + bar
-}
