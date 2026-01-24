@@ -1,6 +1,14 @@
-use crate::compiler::{
-    compiler_config::Config,
-    error::{CompilerError, ErrorReporter},
+use std::fs;
+
+use logos::Logos;
+
+use crate::{
+    compiler::{
+        compiler_config::Config,
+        error::{CompilerError, ErrorReporter},
+    },
+    parser::Parser,
+    token::Token,
 };
 
 pub mod compiler_config;
@@ -46,6 +54,37 @@ impl Compiler {
     }
 
     pub fn compile(&mut self) {
-        todo!()
+        if let Err(e) = self.load_source_code() {
+            // Early report for now
+            eprintln!("{:?}", miette::Report::new(e));
+            return;
+        }
+
+        let tokens = self.get_tokens_from_source();
+        let parser = Parser::new(tokens, &self.ctx);
+    }
+
+    fn load_source_code(&mut self) -> Result<(), CompilerError> {
+        let source_code = fs::read_to_string(&self.config.input)?;
+        self.ctx.new_source(source_code);
+
+        Ok(())
+    }
+
+    fn get_tokens_from_source(&mut self) -> Vec<Token> {
+        let source = self.ctx.get_source().unwrap();
+        let tok_iter = Token::lexer(source);
+        let mut tokens = Vec::new();
+        let mut errors = Vec::new();
+        for res in tok_iter {
+            match res {
+                Ok(t) => tokens.push(t),
+                Err(e) => errors.push(e),
+            }
+        }
+        self.ctx.error_reporter.errors_mut().extend(errors);
+        tokens.push(Token::Eof);
+
+        tokens
     }
 }

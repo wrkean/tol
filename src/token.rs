@@ -1,20 +1,10 @@
-use logos::{Lexer, Logos};
-use std::ops::Range;
-
 use crate::compiler::error::CompilerError;
-
-pub type Span = Range<usize>;
-
-pub struct Token {
-    lexeme: String,
-    span: Span,
-    kind: TokenKind,
-}
+use logos::{Lexer, Logos};
 
 #[derive(Logos, Clone, Debug)]
 #[logos(skip r"[ \t\n\r]+")]
 #[logos(error = CompilerError)]
-pub enum TokenKind {
+pub enum Token {
     // Keywords
     #[token("ang")]
     Ang,
@@ -102,7 +92,7 @@ pub enum TokenKind {
     Integer,
     #[regex(r"[0-9]([0-9_]*[0-9])?\.[0-9]([0-9_]*[0-9])?")]
     Float,
-    #[token(r#"""#, TokenKind::lex_string)]
+    #[token(r#"""#, Token::lex_string)]
     String(String /* value */),
     #[regex(r"[a-zA-Z_][a-zA-Z0-9_]*")]
     Identifier,
@@ -149,25 +139,25 @@ pub enum TokenKind {
     Eof,
 }
 
-impl TokenKind {
+impl Token {
     /// Returns true if this token kind can start a standalone expression.
     /// Think of standalone expressions as like statements in C
     pub fn starts_a_standalone_expression(&self) -> bool {
         matches!(
             self,
-            TokenKind::Ang
-                | TokenKind::Dapat
-                | TokenKind::Paraan
-                | TokenKind::Habang
-                | TokenKind::Kung
-                | TokenKind::Para
-                | TokenKind::Ibalik
+            Token::Ang
+                | Token::Dapat
+                | Token::Paraan
+                | Token::Habang
+                | Token::Kung
+                | Token::Para
+                | Token::Ibalik
         )
     }
 
     /// Handles lexing string literals. Returns an appropriate error when it fails to lex said
     /// string.
-    pub fn lex_string(lexer: &mut Lexer<TokenKind>) -> Result<String, CompilerError> {
+    pub fn lex_string(lexer: &mut Lexer<Token>) -> Result<String, CompilerError> {
         let string_start = lexer.span();
         let mut lexer2 = lexer.clone().morph::<StringContext>();
         let mut string = String::new();

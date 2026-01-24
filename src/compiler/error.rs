@@ -101,4 +101,8 @@ impl ErrorReporter {
             }
         }
     }
+
+    pub fn errors_mut(&mut self) -> &mut Vec<CompilerError> {
+        &mut self.errors
+    }
 }
