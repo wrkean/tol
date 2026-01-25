@@ -4,8 +4,9 @@ use crate::compiler::{Compiler, compiler_config::Config};
 
 mod common;
 mod compiler;
+mod lexer;
 mod parser;
-mod token;
+mod toltype;
 
 fn main() {
     let config = Config::parse();

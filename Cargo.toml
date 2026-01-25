@@ -9,3 +9,4 @@ colored = "3.1.1"
 logos = "0.16.0"
 miette = { version = "7.6.0", features = ["fancy"] }
 thiserror = "2.0.18"
+derive_macro = { path = "./derive_macro" }

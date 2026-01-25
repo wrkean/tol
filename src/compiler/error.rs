@@ -9,11 +9,31 @@ use thiserror::Error;
 /// Main compiler error
 #[derive(Error, Debug, Diagnostic, Clone, Default, PartialEq)]
 pub enum CompilerError {
+    #[error("{}: {}", "Mali sa lexer".bright_red(), message)]
+    Lexer {
+        message: String,
+
+        #[label("ito")]
+        span: SourceSpan,
+
+        #[help]
+        help: Option<String>,
+    },
+
     #[error("{}", "hindi naitapos na string".bright_red())]
     #[diagnostic(help("subukang lagyan ng isa pang `\"` bago matapos ang file"))]
     UnterminatedString {
         #[label("walang kapares na `\"`")]
         string_start: SourceSpan,
+    },
+
+    #[error("{}", "hindi naitapos na karakter".bright_red())]
+    #[diagnostic(help(
+        "ang mga character ay karaniwang isang karakter lamang, o mahigit sa isa kung nagsisimula ito sa `\\`"
+    ))]
+    UnterminatedChar {
+        #[label("walang kapares na `'`")]
+        char_start: SourceSpan,
     },
 
     #[error("{}", "hindi naitapos na string".bright_red())]
@@ -36,6 +56,13 @@ pub enum CompilerError {
     #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
     IO { message: String },
 
+    #[error("{}", "Hindi pwedeng suffix sa literal".bright_red())]
+    #[help("Halimbawa ng suffix: (u8, u16, u32, u64, usize, i8, i16, i32, i64, isize, f32, f64)")]
+    InvalidSuffix {
+        #[label("Ito")]
+        span: SourceSpan,
+    },
+
     #[error("{}: {}", "may nakitang error".bright_red(), message.bright_cyan())]
     Other { message: String },
 
@@ -53,6 +80,7 @@ impl From<io::Error> for CompilerError {
 }
 
 /// Handles collection and reporting of errors.
+#[derive(Clone)]
 pub struct ErrorReporter {
     errors: Vec<CompilerError>,
     source_code: Option<String>,

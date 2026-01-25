@@ -1,17 +1,17 @@
-use crate::{compiler::CompilerCtx, token::Token};
+use crate::{compiler::error::ErrorReporter, lexer::token::Token};
 
-pub struct Parser<'ctx> {
+pub struct Parser<'errep> {
     tokens: Vec<Token>,
     current: usize,
-    compiler_ctx: &'ctx CompilerCtx,
+    error_reporter: &'errep mut ErrorReporter,
 }
 
-impl<'ctx> Parser<'ctx> {
-    pub fn new(tokens: Vec<Token>, compiler_ctx: &'ctx CompilerCtx) -> Self {
+impl<'errep> Parser<'errep> {
+    pub fn new(tokens: Vec<Token>, error_reporter: &'errep mut ErrorReporter) -> Self {
         Self {
             tokens,
             current: 0,
-            compiler_ctx,
+            error_reporter,
         }
     }
 
