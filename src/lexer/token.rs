@@ -68,7 +68,6 @@ pub enum TokenKind {
     #[keyword]
     Hindi,
 
-    // Delimiters
     #[semicolon_inferrable]
     RBracket,
     #[semicolon_inferrable]
@@ -80,7 +79,7 @@ pub enum TokenKind {
     LBracket,
     Semicolon,
 
-    // Operators
+    #[operator(5, left)]
     Plus,
     PlusEqual,
     Minus,
@@ -160,5 +159,14 @@ pub enum TokenKind {
     Eof,
 }
 
+/// Used by the derive macro
+/// WARN: DO NOT REMOVE
+#[allow(unused)]
+pub enum Associativity {
+    Left,
+    Right,
+}
+
 /// A marker trait for derive macro
+#[allow(unused)]
 trait TolTokenKind {}

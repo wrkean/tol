@@ -1,3 +1,4 @@
 /target
+/derive_macro/target
 
 compiler.log
