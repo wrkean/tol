@@ -1,0 +1,12 @@
+tol_program -> expression* ;
+
+expression -> function_declaration
+            | name_declaration ;
+
+function_declaration -> "paraan" <identifier> param_list ( -> <type> )? "{" expression* "}" ;
+
+param_list -> "(" param ( "," param )* ","? ")" ;
+
+param -> <identifier> "na" <type> ;
+
+name_declaration -> ( "dapat" | "ang" ) <identifier> ( ":" <type> )? "=" expression ";"? ;
