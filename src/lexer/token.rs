@@ -16,6 +16,14 @@ impl Token {
         Self { lexeme, kind, span }
     }
 
+    pub fn error(span: Span) -> Self {
+        Self {
+            lexeme: "<ERROR>".to_string(),
+            kind: TokenKind::Error,
+            span,
+        }
+    }
+
     pub fn lexeme(&self) -> &str {
         &self.lexeme
     }
@@ -24,12 +32,16 @@ impl Token {
         &self.kind
     }
 
-    pub fn span(&self) -> &Span {
+    pub fn span(&self) -> Span {
+        self.span.clone()
+    }
+
+    pub fn span_ref(&self) -> &Span {
         &self.span
     }
 }
 
-#[derive(Debug, Clone, TolTokenKind)]
+#[derive(Debug, Clone, PartialEq, TolTokenKind)]
 pub enum TokenKind {
     #[stmt_starter]
     #[keyword]
@@ -135,7 +147,7 @@ pub enum TokenKind {
     #[keyword]
     I64,
     #[keyword]
-    ISukat,
+    ISize,
     #[keyword]
     U8,
     #[keyword]
@@ -145,7 +157,7 @@ pub enum TokenKind {
     #[keyword]
     U64,
     #[keyword]
-    USukat,
+    USize,
     #[keyword]
     F32,
     #[keyword]
@@ -156,6 +168,7 @@ pub enum TokenKind {
     Char,
 
     // Special
+    Error,
     Eof,
 }
 

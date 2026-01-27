@@ -53,15 +53,27 @@ pub enum CompilerError {
         escaped_char: SourceSpan,
     },
 
-    #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
-    IO { message: String },
-
-    #[error("{}", "Hindi pwedeng suffix sa literal".bright_red())]
+    #[error("{}", "hindi pwedeng suffix sa literal".bright_red())]
     #[help("Halimbawa ng suffix: (u8, u16, u32, u64, usize, i8, i16, i32, i64, isize, f32, f64)")]
     InvalidSuffix {
         #[label("Ito")]
         span: SourceSpan,
     },
+
+    #[error("{}", "hindi inaasahang token".bright_red())]
+    UnexpectedToken {
+        expected: String,
+        found: String,
+
+        #[label("umasa ng {} pero nakita ay `{}`", expected, found)]
+        token_span: SourceSpan,
+
+        #[help]
+        help: Option<String>,
+    },
+
+    #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
+    IO { message: String },
 
     #[error("{}: {}", "may nakitang error".bright_red(), message.bright_cyan())]
     Other { message: String },

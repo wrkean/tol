@@ -1,0 +1,30 @@
+use crate::lexer::token::Span;
+
+#[derive(Debug)]
+pub struct Expr {
+    kind: ExprKind,
+    span: Span,
+}
+
+impl Expr {
+    pub fn new(kind: ExprKind, span: Span) -> Self {
+        Self { kind, span }
+    }
+
+    pub fn kind(&self) -> &ExprKind {
+        &self.kind
+    }
+
+    pub fn span(&self) -> Span {
+        self.span.clone()
+    }
+
+    pub fn span_ref(&self) -> &Span {
+        &self.span
+    }
+}
+
+#[derive(Debug)]
+pub enum ExprKind {
+    Integer(String),
+}

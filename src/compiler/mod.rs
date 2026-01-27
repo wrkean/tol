@@ -6,6 +6,7 @@ use crate::{
         error::{CompilerError, ErrorReporter},
     },
     lexer::Lexer,
+    parser::Parser,
 };
 
 pub mod compiler_config;
@@ -40,7 +41,11 @@ impl Compiler {
         for tok in tokens.iter() {
             println!("{:?} => {}", tok.kind(), tok.lexeme());
         }
-        // let parser = Parser::new(tokens, &mut self.error_reporter);
+        let mut parser = Parser::new(tokens, &mut self.error_reporter);
+        let ast = parser.parse();
+        for stmt in ast.iter() {
+            println!("{:#?}", stmt);
+        }
         self.error_reporter
             .with_source_code(owned_source)
             .clone()

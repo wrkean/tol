@@ -1,4 +1,35 @@
-use crate::{compiler::error::ErrorReporter, lexer::token::Token};
+pub mod ast;
+
+use crate::{
+    compiler::error::{CompilerError, ErrorReporter},
+    lexer::token::{Token, TokenKind},
+    parser::ast::{
+        Ast, Param,
+        expr::{Expr, ExprKind},
+        stmt::{Stmt, StmtKind},
+    },
+    toltype::TolType,
+};
+
+/// Consumes anything that matches the pattern. Ok(t) if matched, Err(e) if not matched.
+///
+/// `($parser:expr, $expected:expr, $help:expr, $pattern:pat $(if $guard:expr)? $(,)?)`
+macro_rules! consume_any {
+    ($parser:expr, $expected:expr, $help:expr, $pattern:pat $(if $guard:expr)? $(,)?) => {{
+        let token_span = $parser.peek().span();
+        match $parser.peek().kind() {
+            $pattern $(if $guard)? => {
+                Ok($parser.advance())
+            },
+            _ => Err(CompilerError::UnexpectedToken {
+                expected: $expected.to_string(),
+                found: $parser.peek().lexeme().to_string(),
+                token_span: token_span.into(),
+                help: $help,
+            })
+        }
+    }};
+}
 
 pub struct Parser<'errep> {
     tokens: Vec<Token>,
@@ -15,7 +46,222 @@ impl<'errep> Parser<'errep> {
         }
     }
 
-    pub fn parse(&mut self) {
+    pub fn parse(&mut self) -> Ast {
+        let mut ast = Ast::new();
+        while !self.is_at_end() {
+            match self.parse_stmt() {
+                Ok(s) => ast.push(s),
+                Err(e) => {
+                    self.error_reporter.add_error(e);
+                    self.synchronize();
+                }
+            }
+        }
+
+        ast
+    }
+
+    fn parse_stmt(&mut self) -> Result<Stmt, CompilerError> {
+        dbg!(self.peek().kind());
+        match self.peek().kind() {
+            TokenKind::Ang | TokenKind::Dapat => self.parse_name_decl(),
+            TokenKind::Paraan => todo!(),
+            TokenKind::Habang => todo!(),
+            TokenKind::Kung => todo!(),
+            TokenKind::Ibalik => todo!(),
+            TokenKind::Para => todo!(),
+            TokenKind::Semicolon => Ok(Stmt::null(self.advance().span())),
+            _ => todo!(),
+        }
+    }
+
+    fn parse_name_decl(&mut self) -> Result<Stmt, CompilerError> {
+        let start_tok = consume_any!(
+            self,
+            "`ang` o `dapat`",
+            None,
+            TokenKind::Ang | TokenKind::Dapat
+        )?;
+        let start = start_tok.span_ref().start;
+        let is_mut = matches!(start_tok.kind(), TokenKind::Ang);
+
+        let ident = self
+            .consume(
+                TokenKind::Identifier,
+                "pangalan pagkatapos ng `ang` o `dapat`",
+                None,
+            )?
+            .clone();
+        let ty = if self.peek().kind() == &TokenKind::Na {
+            self.advance();
+            Some(self.parse_type()?)
+        } else {
+            None
+        };
+        self.consume(TokenKind::Equal, "`=`", None)?;
+        let rhs = self.parse_expression(0)?;
+        let end = self
+            .consume(
+                TokenKind::Semicolon,
+                "`;` pagkatapos ng `ang` o `dapat` na statement",
+                None,
+            )?
+            .span_ref()
+            .end;
+
+        Ok(Stmt::new(
+            StmtKind::NameDecl {
+                is_mut,
+                ident,
+                ty,
+                rhs,
+            },
+            start..end,
+        ))
+    }
+
+    fn parse_params(&mut self) -> Result<Vec<Param>, CompilerError> {
+        let mut params = Vec::new();
+        while self.peek().kind() != &TokenKind::RParen {
+            let ident = self
+                .consume(TokenKind::Identifier, "pangalan", None)?
+                .clone();
+            self.consume(
+                TokenKind::Na,
+                "`na` pagkatapos ng pangalan",
+                Some("ang `na` ay nilalagay sa gitna ng pangalan at tipo"),
+            )?;
+            let start = ident.span_ref().start;
+            let ty = self.parse_type()?;
+            let end = self.peek().span_ref().end;
+            params.push(Param::new(ident, ty, start..end));
+        }
+
+        Ok(params)
+    }
+
+    fn parse_expression(&mut self, prec: u8) -> Result<Expr, CompilerError> {
+        let mut left = self.nud()?;
+
+        while !self.is_at_end() {
+            let op = self.peek().kind();
+            if op.prec() <= prec {
+                break;
+            }
+
+            let op = self.advance().clone();
+            left = self.led(&op, left)?;
+        }
+
+        Ok(left)
+    }
+
+    fn nud(&mut self) -> Result<Expr, CompilerError> {
+        let current_tok = self.peek().clone();
+        match current_tok.kind() {
+            TokenKind::Integer => {
+                self.advance();
+                Ok(Expr::new(
+                    ExprKind::Integer(current_tok.lexeme().to_string()),
+                    current_tok.span(),
+                ))
+            }
+            _ => todo!(),
+        }
+    }
+
+    fn led(&mut self, op: &Token, left: Expr) -> Result<Expr, CompilerError> {
         todo!()
+    }
+
+    fn parse_type(&mut self) -> Result<TolType, CompilerError> {
+        let current_kind = self.peek().kind();
+        if let Some(t) = TolType::from_primitve(current_kind) {
+            self.advance();
+            return Ok(t);
+        }
+
+        match current_kind {
+            TokenKind::Identifier => Ok(TolType::UnknownIdentifier(
+                self.advance().lexeme().to_string(),
+            )),
+            _ => {
+                let found = self.peek();
+                let (found, token_span) = { (found.lexeme().to_string(), found.span().into()) };
+                self.advance();
+                Err(CompilerError::UnexpectedToken {
+                    expected: "tipo".to_string(),
+                    found,
+                    token_span,
+                    help: None,
+                })
+            }
+        }
+    }
+
+    fn synchronize(&mut self) {
+        self.advance();
+
+        while !self.is_at_end() {
+            let previous = &self.tokens[self.current - 1];
+
+            // Tokens provided here are statement delimiters
+            if matches!(previous.kind(), TokenKind::Semicolon | TokenKind::RBrace) {
+                return;
+            }
+
+            if self.peek().kind().starts_a_statement() {
+                return;
+            }
+
+            self.advance();
+        }
+    }
+
+    fn peek(&self) -> &Token {
+        if self.is_out_of_bounds() {
+            panic!("Trying to peek while out of bounds")
+        }
+
+        &self.tokens[self.current]
+    }
+
+    fn advance(&mut self) -> &Token {
+        if self.is_out_of_bounds() {
+            panic!("Trying to advance while out of bounds")
+        }
+
+        self.current += 1;
+        &self.tokens[self.current - 1]
+    }
+
+    fn consume(
+        &mut self,
+        expected: TokenKind,
+        expected_str: &str,
+        help: Option<&str>,
+    ) -> Result<&Token, CompilerError> {
+        if self.is_out_of_bounds() {
+            panic!("Trying to consume while out of bounds")
+        }
+
+        if self.peek().kind() == &expected {
+            Ok(self.advance())
+        } else {
+            Err(CompilerError::UnexpectedToken {
+                expected: expected_str.to_string(),
+                found: self.peek().lexeme().to_string(),
+                token_span: self.peek().span().into(),
+                help: help.map(|s| s.to_string()),
+            })
+        }
+    }
+
+    fn is_at_end(&self) -> bool {
+        self.current >= self.tokens.len() - 1 // This points to the EOF token
+    }
+
+    fn is_out_of_bounds(&self) -> bool {
+        self.current >= self.tokens.len()
     }
 }

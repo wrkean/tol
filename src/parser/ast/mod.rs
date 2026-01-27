@@ -1,0 +1,34 @@
+use crate::{
+    lexer::token::{Span, Token},
+    parser::ast::stmt::Stmt,
+    toltype::TolType,
+};
+
+pub mod expr;
+pub mod stmt;
+
+pub type Ast = Vec<Stmt>;
+
+pub struct Param {
+    ident: Token,
+    ty: TolType,
+    span: Span,
+}
+
+impl Param {
+    pub fn new(ident: Token, ty: TolType, span: Span) -> Self {
+        Self { ident, ty, span }
+    }
+
+    pub fn ident(&self) -> &Token {
+        &self.ident
+    }
+
+    pub fn ty(&self) -> &TolType {
+        &self.ty
+    }
+
+    pub fn span(&self) -> Span {
+        self.span.clone()
+    }
+}

@@ -1,4 +1,4 @@
-use crate::compiler::error::CompilerError;
+use crate::{compiler::error::CompilerError, lexer::token::TokenKind};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TolType {
@@ -31,6 +31,7 @@ pub enum TolType {
     UnsizedInteger,
     UnsizedFloat,
     Unknown,
+    Error,
 }
 
 impl TolType {
@@ -53,5 +54,27 @@ impl TolType {
                 span: suffix_span.into(),
             }),
         }
+    }
+
+    pub fn from_primitve(tk: &TokenKind) -> Option<Self> {
+        let ty = match tk {
+            TokenKind::I8 => TolType::I8,
+            TokenKind::I16 => TolType::I16,
+            TokenKind::I32 => TolType::I32,
+            TokenKind::I64 => TolType::I64,
+            TokenKind::ISize => TolType::ISize,
+            TokenKind::U8 => TolType::U8,
+            TokenKind::U16 => TolType::U16,
+            TokenKind::U32 => TolType::U32,
+            TokenKind::U64 => TolType::U64,
+            TokenKind::USize => TolType::USize,
+            TokenKind::F32 => TolType::F32,
+            TokenKind::F64 => TolType::F64,
+            TokenKind::Bool => TolType::Bool,
+            TokenKind::Char => TolType::Char,
+            _ => return None,
+        };
+
+        Some(ty)
     }
 }
