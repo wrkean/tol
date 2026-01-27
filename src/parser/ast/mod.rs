@@ -9,6 +9,7 @@ pub mod stmt;
 
 pub type Ast = Vec<Stmt>;
 
+#[derive(Debug)]
 pub struct Param {
     ident: Token,
     ty: TolType,

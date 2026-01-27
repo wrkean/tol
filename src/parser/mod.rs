@@ -2,7 +2,10 @@ pub mod ast;
 
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
-    lexer::token::{Associativity, Token, TokenKind},
+    lexer::{
+        self,
+        token::{Associativity, Token, TokenKind},
+    },
     parser::ast::{
         Ast, Param,
         expr::{Expr, ExprKind},
@@ -30,6 +33,24 @@ macro_rules! consume_any {
             })
         }
     }};
+}
+
+/// Consumes a comma if it existed or the delimiter
+///
+/// ($parser:expr, $delimiter_kind:expr, $expected:expr)
+macro_rules! consume_delimiter_or_optional_comma {
+    ($parser:expr, $delimiter_kind:expr, $expected:expr) => {
+        if $parser.peek().kind() == &TokenKind::Comma {
+            $parser.advance();
+        } else if $parser.peek().kind() != &$delimiter_kind {
+            return Err(CompilerError::UnexpectedToken {
+                expected: $expected.to_string(),
+                found: $parser.peek().lexeme().to_string(),
+                token_span: $parser.peek().span().into(),
+                help: None,
+            });
+        }
+    };
 }
 
 pub struct Parser<'errep> {
@@ -66,7 +87,7 @@ impl<'errep> Parser<'errep> {
         dbg!(self.peek().kind());
         match self.peek().kind() {
             TokenKind::Ang | TokenKind::Dapat => self.parse_name_decl(),
-            TokenKind::Paraan => todo!(),
+            TokenKind::Paraan => self.parse_paraan(),
             TokenKind::Habang => todo!(),
             TokenKind::Kung => todo!(),
             TokenKind::Ibalik => todo!(),
@@ -121,22 +142,88 @@ impl<'errep> Parser<'errep> {
         ))
     }
 
+    fn parse_paraan(&mut self) -> Result<Stmt, CompilerError> {
+        let start = self
+            .consume(TokenKind::Paraan, "`paraan`", None)?
+            .span_ref()
+            .start;
+
+        let ident = self
+            .consume(
+                TokenKind::Identifier,
+                "pangalan pagkatapos ng `paraan`",
+                None,
+            )?
+            .clone();
+        let params = self.parse_params()?;
+
+        let return_ty = if self.peek().kind() != &TokenKind::LBrace {
+            self.parse_type()?
+        } else {
+            TolType::Void
+        };
+
+        let (block, end) = {
+            let block = self.parse_block()?;
+            let end = block.span_ref().end;
+
+            let StmtKind::Block { stmts } = block.kind_own() else {
+                unreachable!()
+            };
+
+            (stmts, end)
+        };
+
+        Ok(Stmt::new(
+            StmtKind::FnDecl {
+                ident,
+                params,
+                return_ty,
+                block,
+            },
+            start..end,
+        ))
+    }
+
+    fn parse_block(&mut self) -> Result<Stmt, CompilerError> {
+        let start = self
+            .consume(TokenKind::LBrace, "`{`", None)?
+            .span_ref()
+            .start;
+
+        let mut stmts = Vec::new();
+        while self.peek().kind() != &TokenKind::RBrace {
+            dbg!(self.peek().kind());
+            stmts.push(self.parse_stmt()?);
+        }
+
+        let end = self.consume(TokenKind::RBrace, "`}`", None)?.span_ref().end;
+
+        Ok(Stmt::new(StmtKind::Block { stmts }, start..end))
+    }
+
     fn parse_params(&mut self) -> Result<Vec<Param>, CompilerError> {
+        self.consume(TokenKind::LParen, "`(` pagkatapos ng pangalan", None)?;
+
         let mut params = Vec::new();
         while self.peek().kind() != &TokenKind::RParen {
             let ident = self
                 .consume(TokenKind::Identifier, "pangalan", None)?
                 .clone();
+            let start = ident.span_ref().start;
             self.consume(
                 TokenKind::Na,
                 "`na` pagkatapos ng pangalan",
                 Some("ang `na` ay nilalagay sa gitna ng pangalan at tipo"),
             )?;
-            let start = ident.span_ref().start;
             let ty = self.parse_type()?;
             let end = self.peek().span_ref().end;
             params.push(Param::new(ident, ty, start..end));
+
+            consume_delimiter_or_optional_comma!(self, TokenKind::RParen, "`,` o `)`");
         }
+
+        self.consume(TokenKind::RParen, "`)` pagkatapos ng pangalan", None)?;
 
         Ok(params)
     }
@@ -255,16 +342,7 @@ impl<'errep> Parser<'errep> {
         while self.peek().kind() != &TokenKind::RParen {
             args.push(self.parse_expression(0)?);
 
-            if self.peek().kind() == &TokenKind::Comma {
-                self.advance();
-            } else if self.peek().kind() != &TokenKind::RParen {
-                return Err(CompilerError::UnexpectedToken {
-                    expected: "`,` o `)`".to_string(),
-                    found: self.peek().lexeme().to_string(),
-                    token_span: self.peek().span().into(),
-                    help: None,
-                });
-            }
+            consume_delimiter_or_optional_comma!(self, TokenKind::RParen, "`,` o `)`");
         }
 
         let end = self.consume(TokenKind::RParen, "`)`", None)?.span_ref().end;
