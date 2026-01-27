@@ -1,6 +1,6 @@
 use crate::{
     lexer::token::{Span, Token},
-    parser::ast::stmt::Stmt,
+    parser::ast::{expr::Expr, stmt::Stmt},
     toltype::TolType,
 };
 

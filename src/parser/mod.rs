@@ -174,6 +174,13 @@ impl<'errep> Parser<'errep> {
                     current_tok.span(),
                 ))
             }
+            TokenKind::Identifier => {
+                self.advance();
+                Ok(Expr::new(
+                    ExprKind::Identifier(current_tok.lexeme().to_string()),
+                    current_tok.span(),
+                ))
+            }
             TokenKind::CharLiteral => {
                 self.advance();
                 Ok(Expr::new(
@@ -234,10 +241,41 @@ impl<'errep> Parser<'errep> {
                     span,
                 ))
             }
+            TokenKind::LParen => self.parse_fncall(left),
             TokenKind::Amper => todo!(),
             TokenKind::Pipe => todo!(),
             _ => unreachable_bug!(),
         }
+    }
+
+    fn parse_fncall(&mut self, left: Expr) -> Result<Expr, CompilerError> {
+        let mut args = Vec::new();
+        let start = left.span_ref().start;
+
+        while self.peek().kind() != &TokenKind::RParen {
+            args.push(self.parse_expression(0)?);
+
+            if self.peek().kind() == &TokenKind::Comma {
+                self.advance();
+            } else if self.peek().kind() != &TokenKind::RParen {
+                return Err(CompilerError::UnexpectedToken {
+                    expected: "`,` o `)`".to_string(),
+                    found: self.peek().lexeme().to_string(),
+                    token_span: self.peek().span().into(),
+                    help: None,
+                });
+            }
+        }
+
+        let end = self.consume(TokenKind::RParen, "`)`", None)?.span_ref().end;
+
+        Ok(Expr::new(
+            ExprKind::FnCall {
+                callee: Box::new(left),
+                args,
+            },
+            start..end,
+        ))
     }
 
     fn parse_type(&mut self) -> Result<TolType, CompilerError> {

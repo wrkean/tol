@@ -35,4 +35,8 @@ pub enum ExprKind {
         op: Token,
         right: Box<Expr>,
     },
+    FnCall {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
 }

@@ -85,7 +85,6 @@ pub enum TokenKind {
     #[semicolon_inferrable]
     RParen,
 
-    LParen,
     LBrace,
     RBrace,
     LBracket,
@@ -125,6 +124,8 @@ pub enum TokenKind {
     Star,
     #[operator(7, left)]
     Slash,
+    #[operator(8, left)]
+    LParen,
     Bang,
     Amper,
     Pipe,
