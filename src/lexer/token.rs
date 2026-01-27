@@ -91,27 +91,43 @@ pub enum TokenKind {
     LBracket,
     Semicolon,
 
-    #[operator(5, left)]
-    Plus,
+    #[operator(1, right)]
     PlusEqual,
-    Minus,
+    #[operator(1, right)]
     MinusEqual,
-    Star,
+    #[operator(1, right)]
     StarEqual,
-    Slash,
+    #[operator(1, right)]
     SlashEqual,
+    #[operator(1, right)]
     Equal,
-    EqualEqual,
-    Bang,
-    BangEqual,
-    Less,
-    Great,
-    LessEqual,
-    GreatEqual,
-    Amper,
-    AmperAmper,
-    Pipe,
+    #[operator(2, left)]
     PipePipe,
+    #[operator(3, left)]
+    AmperAmper,
+    #[operator(4, left)]
+    EqualEqual,
+    #[operator(4, left)]
+    BangEqual,
+    #[operator(5, left)]
+    Less,
+    #[operator(5, left)]
+    Great,
+    #[operator(5, left)]
+    LessEqual,
+    #[operator(5, left)]
+    GreatEqual,
+    #[operator(6, left)]
+    Plus,
+    #[operator(6, left)]
+    Minus,
+    #[operator(7, left)]
+    Star,
+    #[operator(7, left)]
+    Slash,
+    Bang,
+    Amper,
+    Pipe,
 
     // Literals
     #[semicolon_inferrable]

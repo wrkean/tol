@@ -1,4 +1,4 @@
-use crate::lexer::token::Span;
+use crate::lexer::token::{Span, Token};
 
 #[derive(Debug)]
 pub struct Expr {
@@ -27,4 +27,12 @@ impl Expr {
 #[derive(Debug)]
 pub enum ExprKind {
     Integer(String),
+    Float(String),
+    Identifier(String),
+    Char(String),
+    Binary {
+        left: Box<Expr>,
+        op: Token,
+        right: Box<Expr>,
+    },
 }

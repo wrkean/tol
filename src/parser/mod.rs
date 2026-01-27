@@ -2,13 +2,14 @@ pub mod ast;
 
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
-    lexer::token::{Token, TokenKind},
+    lexer::token::{Associativity, Token, TokenKind},
     parser::ast::{
         Ast, Param,
         expr::{Expr, ExprKind},
         stmt::{Stmt, StmtKind},
     },
     toltype::TolType,
+    unreachable_bug,
 };
 
 /// Consumes anything that matches the pattern. Ok(t) if matched, Err(e) if not matched.
@@ -166,12 +167,77 @@ impl<'errep> Parser<'errep> {
                     current_tok.span(),
                 ))
             }
-            _ => todo!(),
+            TokenKind::Float => {
+                self.advance();
+                Ok(Expr::new(
+                    ExprKind::Float(current_tok.lexeme().to_string()),
+                    current_tok.span(),
+                ))
+            }
+            TokenKind::CharLiteral => {
+                self.advance();
+                Ok(Expr::new(
+                    ExprKind::Char(current_tok.lexeme().to_string()),
+                    current_tok.span(),
+                ))
+            }
+            TokenKind::LParen => {
+                self.advance();
+                let expr = self.parse_expression(0)?;
+                self.consume(TokenKind::RParen, "`)`", None)?;
+
+                Ok(expr)
+            }
+            _ => Err(CompilerError::UnexpectedToken {
+                expected: "expresyon".to_string(),
+                found: current_tok.lexeme().to_string(),
+                token_span: current_tok.span().into(),
+                help: None,
+            }),
         }
     }
 
     fn led(&mut self, op: &Token, left: Expr) -> Result<Expr, CompilerError> {
-        todo!()
+        let prec = match op.kind().assoc() {
+            Some(Associativity::Left) => op.kind().prec(),
+            Some(Associativity::Right) => op.kind().prec() + 1,
+            _ => unreachable!(),
+        };
+
+        match op.kind() {
+            TokenKind::PlusEqual
+            | TokenKind::MinusEqual
+            | TokenKind::StarEqual
+            | TokenKind::SlashEqual
+            | TokenKind::Equal
+            | TokenKind::PipePipe
+            | TokenKind::AmperAmper
+            | TokenKind::EqualEqual
+            | TokenKind::BangEqual
+            | TokenKind::Less
+            | TokenKind::Great
+            | TokenKind::LessEqual
+            | TokenKind::GreatEqual
+            | TokenKind::Plus
+            | TokenKind::Minus
+            | TokenKind::Star
+            | TokenKind::Slash => {
+                let right = self.parse_expression(prec)?;
+                let span = left.span_ref().start..right.span_ref().end;
+
+                Ok(Expr::new(
+                    ExprKind::Binary {
+                        left: Box::new(left),
+                        op: op.clone(),
+                        right: Box::new(right),
+                    },
+                    span,
+                ))
+            }
+            TokenKind::Amper => todo!(),
+            TokenKind::Pipe => todo!(),
+            _ => unreachable_bug!(),
+        }
     }
 
     fn parse_type(&mut self) -> Result<TolType, CompilerError> {
