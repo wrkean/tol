@@ -1,4 +1,4 @@
 -- A for expression
-para i sa 0..=10 {
+para i sa x == 1 {
     dapat y = i;
 }

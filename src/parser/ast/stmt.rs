@@ -66,6 +66,11 @@ pub enum StmtKind {
     Ibalik {
         rhs: Option<Expr>,
     },
+    Para {
+        bind: Token,
+        iter: Expr,
+        block: Box<Stmt>,
+    },
 
     Null,
 }
