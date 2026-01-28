@@ -17,12 +17,12 @@ pub struct Lexer<'src, 'errep> {
     source_iter: Peekable<Chars<'src>>,
     start: usize,
     current: usize,
-    error_reporter: &'errep mut ErrorReporter,
+    error_reporter: Option<&'errep mut ErrorReporter>,
     lex_ctx: LexingCtx,
 }
 
 impl<'src, 'errep> Lexer<'src, 'errep> {
-    pub fn new(source_code: &'src str, error_reporter: &'errep mut ErrorReporter) -> Self {
+    pub fn new(source_code: &'src str, error_reporter: Option<&'errep mut ErrorReporter>) -> Self {
         let source_iter = source_code.chars().peekable();
 
         Self {
@@ -47,9 +47,12 @@ impl<'src, 'errep> Lexer<'src, 'errep> {
                     self.lex_ctx.last_token = Some(t.clone());
                     tokens.push(t)
                 }
-                Err(e) => {
-                    self.error_reporter.add_error(e);
-                }
+                Err(e) => match self.error_reporter.as_mut() {
+                    Some(errep) => {
+                        errep.add_error(e);
+                    }
+                    None => {}
+                },
                 _ => {} // Ignore Nones
             }
         }
@@ -108,6 +111,8 @@ impl<'src, 'errep> Lexer<'src, 'errep> {
                     return Ok(None);
                 } else if self.match_char('>') {
                     self.new_token(TokenKind::ThinArrow, None)
+                } else if self.match_char('=') {
+                    self.new_token(TokenKind::MinusEqual, None)
                 } else {
                     self.new_token(TokenKind::Minus, None)
                 }
@@ -469,4 +474,94 @@ enum NumberLexingMode {
     Binary,
     Hexal,
     Octal,
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use TokenKind::*;
+
+    #[test]
+    fn single_char() {
+        let mut lexer = Lexer::new("()[]{};:,=!+-*/<>", None);
+        let tokens = lexer
+            .lex()
+            .into_iter()
+            .map(|t| t.kind().to_owned())
+            .collect::<Vec<_>>();
+
+        assert_eq!(
+            &tokens,
+            &[
+                LParen, RParen, LBracket, RBracket, LBrace, RBrace, Semicolon, Colon, Comma, Equal,
+                Bang, Plus, Minus, Star, Slash, Less, Great, Eof,
+            ]
+        );
+    }
+
+    #[test]
+    fn compound_char() {
+        // Intentionally not spaced to know if they are lexed correctly
+        let mut lexer = Lexer::new("->=>+=-=*=/===||&&!=<=>=", None);
+        let tokens = lexer
+            .lex()
+            .into_iter()
+            .map(|t| t.kind().to_owned())
+            .collect::<Vec<_>>();
+
+        assert_eq!(
+            &tokens,
+            &[
+                ThinArrow, FatArrow, PlusEqual, MinusEqual, StarEqual, SlashEqual, EqualEqual,
+                PipePipe, AmperAmper, BangEqual, LessEqual, GreatEqual, Eof
+            ]
+        );
+    }
+
+    #[test]
+    fn string_literals() {
+        let mut lexer = Lexer::new(r#""hello" "with\nescape" "unterminated"#, None);
+        let tokens = lexer.lex();
+        assert_eq!(tokens[0].kind(), &String);
+        assert_eq!(tokens[0].lexeme(), "hello");
+
+        assert_eq!(tokens[1].kind(), &String);
+        assert_eq!(tokens[1].lexeme(), "with\nescape");
+    }
+
+    #[test]
+    fn char_literals() {
+        let mut lexer = Lexer::new(r#"'a' '\n' '\\' '#"#, None);
+        let tokens = lexer.lex();
+        assert_eq!(tokens[0].kind(), &CharLiteral);
+        assert_eq!(tokens[0].lexeme(), "a");
+
+        assert_eq!(tokens[1].kind(), &CharLiteral);
+        assert_eq!(tokens[1].lexeme(), "\n");
+
+        assert_eq!(tokens[2].kind(), &CharLiteral);
+        assert_eq!(tokens[2].lexeme(), "\\");
+    }
+
+    #[test]
+    fn numbers() {
+        let mut lexer = Lexer::new("123 12.34 0b1010 0xFF 0o77", None);
+        let tokens = lexer
+            .lex()
+            .into_iter()
+            .map(|t| t.kind().to_owned())
+            .collect::<Vec<_>>();
+        assert_eq!(&tokens, &[Integer, Float, Binary, Hexa, Octa, Eof]);
+    }
+
+    #[test]
+    fn keywords() {
+        let mut lexer = Lexer::new("ang dapat kung kungdi tama mali", None);
+        let tokens = lexer
+            .lex()
+            .into_iter()
+            .map(|t| t.kind().to_owned())
+            .collect::<Vec<_>>();
+        assert_eq!(&tokens, &[Ang, Dapat, Kung, Kungdi, Tama, Mali, Eof])
+    }
 }

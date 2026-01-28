@@ -36,7 +36,7 @@ impl Compiler {
 
         let source_code = self.root_source.as_ref().unwrap();
         let owned_source = source_code.to_owned();
-        let mut lexer = Lexer::new(source_code, &mut self.error_reporter);
+        let mut lexer = Lexer::new(source_code, Some(&mut self.error_reporter));
         let tokens = lexer.lex();
         for tok in tokens.iter() {
             println!("{:?} => {}", tok.kind(), tok.lexeme());

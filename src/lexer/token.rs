@@ -89,6 +89,10 @@ pub enum TokenKind {
     RBrace,
     LBracket,
     Semicolon,
+    Colon,
+    Comma,
+    ThinArrow,
+    FatArrow,
 
     #[operator(1, right)]
     PlusEqual,
@@ -147,12 +151,6 @@ pub enum TokenKind {
     Hexa,
     #[semicolon_inferrable]
     Octa,
-
-    // Others
-    Colon,
-    Comma,
-    ThinArrow,
-    FatArrow,
 
     // Primitives
     #[keyword]
