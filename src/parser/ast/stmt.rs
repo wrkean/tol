@@ -41,19 +41,21 @@ impl Stmt {
 
 #[derive(Debug)]
 pub enum StmtKind {
-    /// `ang`/`dapat` statements
-    NameDecl {
+    AngDapat {
         is_mut: bool,
         ident: Token,
-        ty: Option<TolType>,
+        ty: TolType,
         rhs: Expr,
     },
-    /// `paraan` statements
-    FnDecl {
+    Paraan {
         ident: Token,
         params: Vec<Param>,
         return_ty: TolType,
-        block: Vec<Stmt>,
+        block: Box<Stmt>,
+    },
+    Habang {
+        cond: Expr,
+        block: Box<Stmt>,
     },
     Block {
         stmts: Vec<Stmt>,

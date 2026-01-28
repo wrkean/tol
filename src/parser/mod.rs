@@ -2,10 +2,7 @@ pub mod ast;
 
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
-    lexer::{
-        self,
-        token::{Associativity, Token, TokenKind},
-    },
+    lexer::token::{Associativity, Span, Token, TokenKind},
     parser::ast::{
         Ast, Param,
         expr::{Expr, ExprKind},
@@ -88,7 +85,7 @@ impl<'errep> Parser<'errep> {
         match self.peek().kind() {
             TokenKind::Ang | TokenKind::Dapat => self.parse_name_decl(),
             TokenKind::Paraan => self.parse_paraan(),
-            TokenKind::Habang => todo!(),
+            TokenKind::Habang => self.parse_habang(),
             TokenKind::Kung => todo!(),
             TokenKind::Ibalik => todo!(),
             TokenKind::Para => todo!(),
@@ -116,9 +113,9 @@ impl<'errep> Parser<'errep> {
             .clone();
         let ty = if self.peek().kind() == &TokenKind::Na {
             self.advance();
-            Some(self.parse_type()?)
+            self.parse_type()?
         } else {
-            None
+            TolType::Unknown
         };
         self.consume(TokenKind::Equal, "`=`", None)?;
         let rhs = self.parse_expression(0)?;
@@ -132,7 +129,7 @@ impl<'errep> Parser<'errep> {
             .end;
 
         Ok(Stmt::new(
-            StmtKind::NameDecl {
+            StmtKind::AngDapat {
                 is_mut,
                 ident,
                 ty,
@@ -163,23 +160,15 @@ impl<'errep> Parser<'errep> {
             TolType::Void
         };
 
-        let (block, end) = {
-            let block = self.parse_block()?;
-            let end = block.span_ref().end;
-
-            let StmtKind::Block { stmts } = block.kind_own() else {
-                unreachable!()
-            };
-
-            (stmts, end)
-        };
+        let block = self.parse_block()?;
+        let end = block.span_ref().end;
 
         Ok(Stmt::new(
-            StmtKind::FnDecl {
+            StmtKind::Paraan {
                 ident,
                 params,
                 return_ty,
-                block,
+                block: Box::new(block),
             },
             start..end,
         ))
@@ -228,6 +217,25 @@ impl<'errep> Parser<'errep> {
         Ok(params)
     }
 
+    fn parse_habang(&mut self) -> Result<Stmt, CompilerError> {
+        let start = self
+            .consume(TokenKind::Habang, "`habang`", None)?
+            .span_ref()
+            .start;
+
+        let cond = self.parse_expression(0)?;
+        let block = self.parse_block()?;
+        let end = block.span_ref().end;
+
+        Ok(Stmt::new(
+            StmtKind::Habang {
+                cond,
+                block: Box::new(block),
+            },
+            start..end,
+        ))
+    }
+
     fn parse_expression(&mut self, prec: u8) -> Result<Expr, CompilerError> {
         let mut left = self.nud()?;
 
@@ -245,31 +253,38 @@ impl<'errep> Parser<'errep> {
     }
 
     fn nud(&mut self) -> Result<Expr, CompilerError> {
-        let current_tok = self.peek().clone();
+        let current_tok = self.peek();
         match current_tok.kind() {
             TokenKind::Integer => {
-                self.advance();
+                let current_tok = self.advance();
                 Ok(Expr::new(
                     ExprKind::Integer(current_tok.lexeme().to_string()),
                     current_tok.span(),
                 ))
             }
             TokenKind::Float => {
-                self.advance();
+                let current_tok = self.advance();
                 Ok(Expr::new(
                     ExprKind::Float(current_tok.lexeme().to_string()),
                     current_tok.span(),
                 ))
             }
+            TokenKind::Tama | TokenKind::Mali => {
+                let current_tok = self.advance();
+                Ok(Expr::new(
+                    ExprKind::Boolean(current_tok.lexeme().to_string()),
+                    current_tok.span(),
+                ))
+            }
             TokenKind::Identifier => {
-                self.advance();
+                let current_tok = self.advance();
                 Ok(Expr::new(
                     ExprKind::Identifier(current_tok.lexeme().to_string()),
                     current_tok.span(),
                 ))
             }
             TokenKind::CharLiteral => {
-                self.advance();
+                let current_tok = self.advance();
                 Ok(Expr::new(
                     ExprKind::Char(current_tok.lexeme().to_string()),
                     current_tok.span(),

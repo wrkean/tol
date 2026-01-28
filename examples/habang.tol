@@ -1,11 +1,9 @@
 -- A while expression
 ang y = 0
 habang tama {
-    y += 1
-
-    kung y == 10 {
-        -- ulit
-        hinto
-    }
+    ang x = 2
+    -- kung y == 10 {
+    --     -- ulit
+    --     hinto
+    -- }
 }
-"hello\a"

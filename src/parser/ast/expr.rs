@@ -30,6 +30,7 @@ pub enum ExprKind {
     Float(String),
     Identifier(String),
     Char(String),
+    Boolean(String),
     Binary {
         left: Box<Expr>,
         op: Token,
