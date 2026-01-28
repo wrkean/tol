@@ -2,8 +2,7 @@
 ang y = 0
 habang tama {
     ang x = 2
-    -- kung y == 10 {
-    --     -- ulit
-    --     hinto
-    -- }
+    kung y == 10 {
+        -- ulit
+    }
 }

@@ -2,9 +2,9 @@ pub mod ast;
 
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
-    lexer::token::{Associativity, Span, Token, TokenKind},
+    lexer::token::{Associativity, Token, TokenKind},
     parser::ast::{
-        Ast, Param,
+        Ast, KungBranch, Param,
         expr::{Expr, ExprKind},
         stmt::{Stmt, StmtKind},
     },
@@ -86,7 +86,7 @@ impl<'errep> Parser<'errep> {
             TokenKind::Ang | TokenKind::Dapat => self.parse_name_decl(),
             TokenKind::Paraan => self.parse_paraan(),
             TokenKind::Habang => self.parse_habang(),
-            TokenKind::Kung => todo!(),
+            TokenKind::Kung => self.parse_kung(),
             TokenKind::Ibalik => todo!(),
             TokenKind::Para => todo!(),
             TokenKind::Semicolon => Ok(Stmt::null(self.advance().span())),
@@ -234,6 +234,36 @@ impl<'errep> Parser<'errep> {
             },
             start..end,
         ))
+    }
+
+    fn parse_kung(&mut self) -> Result<Stmt, CompilerError> {
+        let start = self
+            .consume(TokenKind::Kung, "`kung`", None)?
+            .span_ref()
+            .start;
+
+        let mut branches = Vec::new();
+        let cond = Some(self.parse_expression(0)?);
+        let block = self.parse_block()?;
+        let branch_end = block.span_ref().end;
+        branches.push(KungBranch::new(cond, block, start..branch_end));
+
+        let mut end = branch_end;
+        while self.peek().kind() == &TokenKind::Kungdi {
+            let branch_start = self.advance().span_ref().start; // Consume `kungdi` ang mark
+            // as branch_start
+            let cond = if self.peek().kind() != &TokenKind::LBrace {
+                Some(self.parse_expression(0)?)
+            } else {
+                None
+            };
+            let block = self.parse_block()?;
+            let branch_end = block.span_ref().end;
+            end = branch_end;
+            branches.push(KungBranch::new(cond, block, branch_start..branch_end));
+        }
+
+        Ok(Stmt::new(StmtKind::Kung { branches }, start..end))
     }
 
     fn parse_expression(&mut self, prec: u8) -> Result<Expr, CompilerError> {

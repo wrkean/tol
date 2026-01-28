@@ -33,3 +33,16 @@ impl Param {
         self.span.clone()
     }
 }
+
+#[derive(Debug)]
+pub struct KungBranch {
+    cond: Option<Expr>,
+    block: Stmt,
+    span: Span,
+}
+
+impl KungBranch {
+    pub fn new(cond: Option<Expr>, block: Stmt, span: Span) -> Self {
+        Self { cond, block, span }
+    }
+}

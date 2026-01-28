@@ -1,6 +1,6 @@
 use crate::{
     lexer::token::{Span, Token},
-    parser::ast::{Param, expr::Expr},
+    parser::ast::{KungBranch, Param, expr::Expr},
     toltype::TolType,
 };
 
@@ -59,6 +59,9 @@ pub enum StmtKind {
     },
     Block {
         stmts: Vec<Stmt>,
+    },
+    Kung {
+        branches: Vec<KungBranch>,
     },
 
     Null,
