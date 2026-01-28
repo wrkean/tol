@@ -65,11 +65,17 @@ pub enum CompilerError {
         expected: String,
         found: String,
 
-        #[label("umasa ng {} pero nakita ay `{}`", expected, found)]
+        #[label("umasa ng {} pero nakita ay `{}", expected, found)]
         token_span: SourceSpan,
 
         #[help]
         help: Option<String>,
+    },
+
+    #[error("{}", "maling pagsimula ng isang statement".bright_red())]
+    InvalidStartOfStatement {
+        #[label("hindi ito maaaring magsimula ng statement")]
+        found_span: SourceSpan,
     },
 
     #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]

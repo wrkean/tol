@@ -90,7 +90,12 @@ impl<'errep> Parser<'errep> {
             TokenKind::Ibalik => self.parse_ibalik(),
             TokenKind::Para => self.parse_para(),
             TokenKind::Semicolon => Ok(Stmt::null(self.advance().span())),
-            _ => todo!(),
+            _ => {
+                let found = self.advance();
+                Err(CompilerError::InvalidStartOfStatement {
+                    found_span: found.span().into(),
+                })
+            }
         }
     }
 
