@@ -63,6 +63,9 @@ pub enum StmtKind {
     Kung {
         branches: Vec<KungBranch>,
     },
+    Ibalik {
+        rhs: Option<Expr>,
+    },
 
     Null,
 }

@@ -87,7 +87,7 @@ impl<'errep> Parser<'errep> {
             TokenKind::Paraan => self.parse_paraan(),
             TokenKind::Habang => self.parse_habang(),
             TokenKind::Kung => self.parse_kung(),
-            TokenKind::Ibalik => todo!(),
+            TokenKind::Ibalik => self.parse_ibalik(),
             TokenKind::Para => todo!(),
             TokenKind::Semicolon => Ok(Stmt::null(self.advance().span())),
             _ => todo!(),
@@ -264,6 +264,30 @@ impl<'errep> Parser<'errep> {
         }
 
         Ok(Stmt::new(StmtKind::Kung { branches }, start..end))
+    }
+
+    fn parse_ibalik(&mut self) -> Result<Stmt, CompilerError> {
+        let start = self
+            .consume(TokenKind::Ibalik, "`ibalik`", None)?
+            .span_ref()
+            .start;
+
+        let rhs = if self.peek().kind() != &TokenKind::Semicolon {
+            Some(self.parse_expression(0)?)
+        } else {
+            None
+        };
+
+        let end = self
+            .consume(
+                TokenKind::Semicolon,
+                "`;` pagkatapos ng ibalik na statement",
+                None,
+            )?
+            .span_ref()
+            .end;
+
+        Ok(Stmt::new(StmtKind::Ibalik { rhs }, start..end))
     }
 
     fn parse_expression(&mut self, prec: u8) -> Result<Expr, CompilerError> {

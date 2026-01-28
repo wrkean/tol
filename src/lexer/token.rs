@@ -60,6 +60,7 @@ pub enum TokenKind {
     Kung,
     #[stmt_starter]
     #[keyword]
+    #[semicolon_inferrable]
     Ibalik,
     #[stmt_starter]
     #[keyword]
