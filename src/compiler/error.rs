@@ -78,6 +78,18 @@ pub enum CompilerError {
         found_span: SourceSpan,
     },
 
+    #[error("{}", "naideklara ulit ang simbolo sa kasalukuyang sakop".bright_red())]
+    #[diagnostic(help(
+        "maaari lamang maideklara ang parehong simbolo kung hindi sila nasa kaparehong sakop"
+    ))]
+    Redeclaration {
+        #[label("naideklara na dito")]
+        declared_span: SourceSpan,
+
+        #[label("ngunit naideklara ulit dito sa kaparehong sakop")]
+        redeclared_span: SourceSpan,
+    },
+
     #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
     IO { message: String },
 

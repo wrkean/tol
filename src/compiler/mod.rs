@@ -7,6 +7,7 @@ use crate::{
     },
     lexer::Lexer,
     parser::Parser,
+    semantic_analysis::Analyzer,
 };
 
 pub mod compiler_config;
@@ -46,6 +47,10 @@ impl Compiler {
         for stmt in ast.iter() {
             println!("{:#?}", stmt);
         }
+
+        let mut analyzer = Analyzer::new();
+        analyzer.analyze(ast, &mut self.error_reporter);
+
         self.error_reporter
             .with_source_code(owned_source)
             .clone()
