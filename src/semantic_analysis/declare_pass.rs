@@ -1,42 +1,25 @@
-use std::collections::{HashMap, hash_map::Entry};
+use std::collections::hash_map::Entry;
 
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
     lexer::token::Span,
     parser::ast::stmt::{Stmt, StmtKind},
     semantic_analysis::{
-        SymbolId,
+        AnalyzerCtx,
         symbol::{Symbol, SymbolKind},
     },
 };
 
-pub struct DeclarePassCtx<'anlyzr> {
-    global_scope: &'anlyzr mut HashMap<String, SymbolId>,
-    symbol_table: &'anlyzr mut Vec<Symbol>,
-}
-
-impl<'anlyzr> DeclarePassCtx<'anlyzr> {
-    pub fn new(
-        global_scope: &'anlyzr mut HashMap<String, SymbolId>,
-        symbol_table: &'anlyzr mut Vec<Symbol>,
-    ) -> Self {
-        Self {
-            global_scope,
-            symbol_table,
-        }
-    }
-}
-
 /// Declare all global statements into the global scope
-pub fn declare(stmts: &[Stmt], mut ctx: DeclarePassCtx, error_reporter: &mut ErrorReporter) {
+pub fn declare(stmts: &[Stmt], ctx: &mut AnalyzerCtx, error_reporter: &mut ErrorReporter) {
     for stmt in stmts.iter() {
-        if let Err(e) = declare_stmt(stmt, &mut ctx) {
+        if let Err(e) = declare_stmt(stmt, ctx) {
             error_reporter.add_error(e);
         }
     }
 }
 
-fn declare_stmt(stmt: &Stmt, ctx: &mut DeclarePassCtx) -> Result<(), CompilerError> {
+fn declare_stmt(stmt: &Stmt, ctx: &mut AnalyzerCtx) -> Result<(), CompilerError> {
     match stmt.kind() {
         StmtKind::AngDapat { .. } => declare_angdapat(stmt, ctx),
         StmtKind::Paraan { .. } => declare_paraan(stmt, ctx),
@@ -44,7 +27,7 @@ fn declare_stmt(stmt: &Stmt, ctx: &mut DeclarePassCtx) -> Result<(), CompilerErr
     }
 }
 
-fn declare_angdapat(stmt: &Stmt, ctx: &mut DeclarePassCtx) -> Result<(), CompilerError> {
+fn declare_angdapat(stmt: &Stmt, ctx: &mut AnalyzerCtx) -> Result<(), CompilerError> {
     let StmtKind::AngDapat {
         is_mut, ident, ty, ..
     } = stmt.kind()
@@ -61,7 +44,7 @@ fn declare_angdapat(stmt: &Stmt, ctx: &mut DeclarePassCtx) -> Result<(), Compile
     Ok(())
 }
 
-fn declare_paraan(stmt: &Stmt, ctx: &mut DeclarePassCtx) -> Result<(), CompilerError> {
+fn declare_paraan(stmt: &Stmt, ctx: &mut AnalyzerCtx) -> Result<(), CompilerError> {
     let StmtKind::Paraan {
         ident,
         params,
@@ -85,7 +68,7 @@ fn declare_symbol(
     name: &str,
     kind: SymbolKind,
     relevant_span: Span,
-    ctx: &mut DeclarePassCtx,
+    ctx: &mut AnalyzerCtx,
 ) -> Result<(), CompilerError> {
     let name = name.to_string();
     match ctx.global_scope.entry(name.clone()) {
