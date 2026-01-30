@@ -131,47 +131,6 @@ impl Analyzer {
         }
     }
 
-    fn analyze_global_scope(&mut self, global_stmts: &[Stmt]) -> Result<(), CompilerError> {
-        for stmt in global_stmts {
-            self.analyze_global_stmt(stmt)?;
-        }
-
-        Ok(())
-    }
-
-    fn analyze_global_stmt(&mut self, stmt: &Stmt) -> Result<(), CompilerError> {
-        match stmt.kind() {
-            StmtKind::AngDapat { .. } => todo!(),
-            StmtKind::Paraan {
-                ident,
-                params,
-                return_ty,
-                block,
-            } => todo!(),
-            StmtKind::Habang { .. } => Err(CompilerError::NonGlobalStmtInGlobal {
-                stmt_name: "`habang`".to_string(),
-                stmt_span: stmt.span().into(),
-            }),
-            StmtKind::Block { .. } => Err(CompilerError::NonGlobalStmtInGlobal {
-                stmt_name: "nag-iisang block".to_string(),
-                stmt_span: stmt.span().into(),
-            }),
-            StmtKind::Kung { .. } => Err(CompilerError::NonGlobalStmtInGlobal {
-                stmt_name: "`kung`".to_string(),
-                stmt_span: stmt.span().into(),
-            }),
-            StmtKind::Ibalik { .. } => Err(CompilerError::NonGlobalStmtInGlobal {
-                stmt_name: "`ibalik`".to_string(),
-                stmt_span: stmt.span().into(),
-            }),
-            StmtKind::Para { .. } => Err(CompilerError::NonGlobalStmtInGlobal {
-                stmt_name: "`para`".to_string(),
-                stmt_span: stmt.span().into(),
-            }),
-            StmtKind::Null => todo!(),
-        }
-    }
-
     fn analyze_stmt(&mut self, stmt: &Stmt) -> Result<(), CompilerError> {
         match stmt.kind() {
             StmtKind::AngDapat { .. } => self.analyze_angdapat(stmt),
