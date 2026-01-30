@@ -1,5 +1,6 @@
-use crate::{lexer::token::Span, toltype::TolType};
+use crate::{lexer::token::Span, parser::ast::Param, toltype::TolType};
 
+#[derive(Clone)]
 pub struct Symbol {
     name: String,
     kind: SymbolKind,
@@ -32,13 +33,18 @@ impl Symbol {
     }
 }
 
+#[derive(Clone)]
 pub enum SymbolKind {
-    Var {
-        is_mut: bool,
-        ty: TolType,
-    },
-    Fn {
-        ret_ty: TolType,
-        params: Vec<TolType>,
-    },
+    Var { is_mut: bool, ty: TolType },
+    Fn { ret_ty: TolType, params: Vec<Param> },
+}
+
+impl SymbolKind {
+    pub fn ty(&self) -> &TolType {
+        match self {
+            SymbolKind::Var { ty, .. } => ty,
+            // TODO: Later, this should return a type `paraan(T) R`
+            SymbolKind::Fn { .. } => panic!("Cannot get type of a function symbol"),
+        }
+    }
 }

@@ -8,6 +8,7 @@ use crate::{
         AnalyzerCtx,
         symbol::{Symbol, SymbolKind},
     },
+    toltype::TolType,
 };
 
 /// Declare all global statements into the global scope
@@ -35,11 +36,16 @@ fn declare_angdapat(stmt: &Stmt, ctx: &mut AnalyzerCtx) -> Result<(), CompilerEr
         unreachable!()
     };
 
+    // TODO: Remove later
+    if let TolType::Unknown = ty {
+        panic!("Left hand side of an `ang` or `dapat` statement can't be inferred for now");
+    }
+
     let kind = SymbolKind::Var {
         is_mut: *is_mut,
         ty: ty.to_owned(),
     };
-    declare_symbol(ident.lexeme(), kind, ident.span(), ctx)?;
+    ctx.declare_symbol(ident.lexeme(), kind, ident.span())?;
 
     Ok(())
 }
@@ -57,34 +63,9 @@ fn declare_paraan(stmt: &Stmt, ctx: &mut AnalyzerCtx) -> Result<(), CompilerErro
 
     let kind = SymbolKind::Fn {
         ret_ty: return_ty.to_owned(),
-        params: params.iter().map(|p| p.ty().to_owned()).collect(),
+        params: params.clone(),
     };
-    declare_symbol(ident.lexeme(), kind, ident.span(), ctx)?;
+    ctx.declare_symbol(ident.lexeme(), kind, ident.span())?;
 
     Ok(())
-}
-
-fn declare_symbol(
-    name: &str,
-    kind: SymbolKind,
-    relevant_span: Span,
-    ctx: &mut AnalyzerCtx,
-) -> Result<(), CompilerError> {
-    let name = name.to_string();
-    match ctx.global_scope.entry(name.clone()) {
-        Entry::Vacant(entry) => {
-            let id = ctx.symbol_table.len();
-            ctx.symbol_table
-                .push(Symbol::new(name, kind, relevant_span));
-            entry.insert(id);
-            Ok(())
-        }
-        Entry::Occupied(entry) => {
-            let declared_span = ctx.symbol_table[*entry.get()].span().into();
-            Err(CompilerError::Redeclaration {
-                declared_span,
-                redeclared_span: relevant_span.into(),
-            })
-        }
-    }
 }

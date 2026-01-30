@@ -22,6 +22,14 @@ impl Expr {
     pub fn span_ref(&self) -> &Span {
         &self.span
     }
+
+    pub fn is_lvalue(&self) -> bool {
+        matches!(self.kind, ExprKind::Identifier(_))
+    }
+
+    pub fn is_callable(&self) -> bool {
+        matches!(self.kind, ExprKind::Identifier(_))
+    }
 }
 
 #[derive(Debug)]

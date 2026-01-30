@@ -1,3 +1,2 @@
-paraan foo(x na i32) i32 {
-    ang x na i32 = 12
-}
+ang x na i32 = 12
+ang y na f32 = x

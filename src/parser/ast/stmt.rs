@@ -19,6 +19,10 @@ impl Stmt {
         &self.kind
     }
 
+    pub fn kind_mut(&mut self) -> &mut StmtKind {
+        &mut self.kind
+    }
+
     pub fn kind_own(self) -> StmtKind {
         self.kind
     }

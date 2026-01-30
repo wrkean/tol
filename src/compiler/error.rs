@@ -3,7 +3,7 @@
 use std::{io, sync::Arc};
 
 use colored::Colorize;
-use miette::{Diagnostic, SourceSpan};
+use miette::{Diagnostic, LabeledSpan, SourceSpan};
 use thiserror::Error;
 
 /// Main compiler error
@@ -88,6 +88,91 @@ pub enum CompilerError {
 
         #[label("ngunit naideklara ulit dito sa kaparehong sakop")]
         redeclared_span: SourceSpan,
+    },
+
+    #[error("{}", format!("hindi pwede sa labas ng function ang `{stmt_name}`").bright_red())]
+    NonGlobalStmtInGlobal {
+        stmt_name: String,
+
+        #[label("tanggalin ito o ilagay sa loob ng isang paraan")]
+        stmt_span: SourceSpan,
+    },
+
+    #[error("{}", "hindi naideklarang pangalan".bright_red())]
+    UndeclaredSymbol {
+        #[label("hindi pa ito naideklara")]
+        symbol_span: SourceSpan,
+    },
+
+    #[error("{}", "hindi inaasahang tipo".bright_red())]
+    UnexpectedType {
+        expected: String,
+        found: String,
+
+        #[label("umasa ng `{expected}`, pero ang expresyong ito ay may tipong `{found}`")]
+        expr_span: SourceSpan,
+    },
+
+    #[error("{}", format!("mismatch ng dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
+    TypeMismatch {
+        ty1: String,
+        ty2: String,
+
+        #[label("ito ay `{ty1}`")]
+        ty1_span: SourceSpan,
+
+        #[label("ito ay `{ty2}`")]
+        ty2_span: SourceSpan,
+    },
+
+    #[error("{}", format!("mismatch ng dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
+    TypeMismatchInExpr {
+        ty1: String,
+        ty2: String,
+
+        #[label("hindi magawa ang expresyong ito dahil hindi macoerce ang `{ty1}` at `{ty2}`")]
+        expr_span: SourceSpan,
+    },
+
+    #[error("{}", "may mga error na naganap".bright_red())]
+    RelatedErrors {
+        #[related]
+        errors: Vec<CompilerError>,
+    },
+
+    #[error("{}", "maling lvalue")]
+    #[diagnostic(help(
+        "ang mga lvalue ay mga value na nilalagay sa kaliwa ng `=`. Halimbawa nito ay ang mga pangalan"
+    ))]
+    UnexpectedLvalue {
+        #[label("ang expresyong ito ay hindi isang lvalue")]
+        expr_span: SourceSpan,
+    },
+
+    #[error("{}", "maling value ang tinawag")]
+    NonCallableValue {
+        #[label("ang expresyong ito ay hindi natatawag")]
+        callee_span: SourceSpan,
+    },
+
+    #[error("{}", "tinawag ang hindi paraan")]
+    CallingNonFunction {
+        #[label("hindi ito idineklara bilang paraan")]
+        callee_span: SourceSpan,
+
+        #[label("idineklara dito")]
+        declared_span: SourceSpan,
+    },
+
+    #[error("{}", format!("{error_msg}").bright_red())]
+    Custom {
+        error_msg: String,
+
+        #[label(collection)]
+        labels: Vec<LabeledSpan>,
+
+        #[help]
+        help: Option<String>,
     },
 
     #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
