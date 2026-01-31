@@ -1,7 +1,4 @@
-use std::{
-    collections::{HashMap, hash_map::Entry},
-    process::id,
-};
+use std::collections::{HashMap, hash_map::Entry};
 
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
@@ -167,8 +164,8 @@ impl Analyzer {
             StmtKind::AngDapat { .. } => self.analyze_angdapat(stmt),
             StmtKind::Paraan { .. } => self.analyze_paraan(stmt),
             StmtKind::Habang { .. } => self.analyze_habang(stmt),
-            StmtKind::Block { stmts } => todo!(),
-            StmtKind::Kung { branches } => todo!(),
+            StmtKind::Block { .. } => self.analyze_block(stmt),
+            StmtKind::Kung { .. } => self.analyze_kung(stmt),
             StmtKind::Ibalik { rhs } => todo!(),
             StmtKind::Para { bind, iter, block } => todo!(),
             StmtKind::Null => todo!(),
@@ -269,6 +266,39 @@ impl Analyzer {
             });
         }
         self.analyze_block(block)?;
+
+        Ok(())
+    }
+
+    fn analyze_kung(&mut self, kung: &Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Kung { branches } = kung.kind() else {
+            unreachable!()
+        };
+
+        for (i, branch) in branches.iter().enumerate() {
+            let is_at_last = i == branches.len() - 1;
+            match branch.cond() {
+                Some(cond) => {
+                    let cond_ty = self.analyze_expr(cond)?;
+                    if cond_ty != TolType::Bool {
+                        return Err(CompilerError::UnexpectedType {
+                            expected: TolType::Bool.to_string(),
+                            found: cond_ty.to_string(),
+                            expr_span: cond.span().into(),
+                        });
+                    }
+                }
+                None => {
+                    if !is_at_last {
+                        return Err(CompilerError::NoCondOnNonLastKungBranch {
+                            kungdi_span: branch.span().into(),
+                        });
+                    }
+                }
+            }
+
+            self.analyze_block(branch.block())?;
+        }
 
         Ok(())
     }

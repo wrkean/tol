@@ -54,6 +54,22 @@ impl KungBranch {
         Self { cond, block, span }
     }
 
+    pub fn cond(&self) -> Option<&Expr> {
+        self.cond.as_ref()
+    }
+
+    pub fn block(&self) -> &Stmt {
+        &self.block
+    }
+
+    pub fn span_ref(&self) -> &Span {
+        &self.span
+    }
+
+    pub fn span(&self) -> Span {
+        self.span.clone()
+    }
+
     pub fn block_mut(&mut self) -> &mut Stmt {
         &mut self.block
     }

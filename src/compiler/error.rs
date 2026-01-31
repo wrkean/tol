@@ -144,7 +144,7 @@ pub enum CompilerError {
         errors: Vec<CompilerError>,
     },
 
-    #[error("{}", "maling lvalue")]
+    #[error("{}", "maling lvalue".bright_red())]
     #[diagnostic(help(
         "ang mga lvalue ay mga value na nilalagay sa kaliwa ng `=`. Halimbawa nito ay ang mga pangalan"
     ))]
@@ -153,13 +153,13 @@ pub enum CompilerError {
         expr_span: SourceSpan,
     },
 
-    #[error("{}", "maling value ang tinawag")]
+    #[error("{}", "maling value ang tinawag".bright_red())]
     NonCallableValue {
         #[label("ang expresyong ito ay hindi natatawag")]
         callee_span: SourceSpan,
     },
 
-    #[error("{}", "tinawag ang hindi paraan")]
+    #[error("{}", "tinawag ang hindi paraan".bright_red())]
     CallingNonFunction {
         #[label("hindi ito idineklara bilang paraan")]
         callee_span: SourceSpan,
@@ -184,6 +184,15 @@ pub enum CompilerError {
 
         #[label("ngunit {arg_len} ang naibigay na argumento")]
         args_span: SourceSpan,
+    },
+
+    #[error("{}", "walang kondisyon sa hindi pinakahuling `kungdi`".bright_red())]
+    #[diagnostic(help(
+        "maaari lamang na walang kondisyon ang `kungdi` kung ito ay pinakahuling `kungdi`"
+    ))]
+    NoCondOnNonLastKungBranch {
+        #[label("kailangan na may kondisyon ang `kungdi` na ito")]
+        kungdi_span: SourceSpan,
     },
 
     #[error("{}", error_msg.bright_red())]
