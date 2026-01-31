@@ -1,6 +1,6 @@
 use crate::{lexer::token::Span, parser::ast::Param, toltype::TolType};
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Symbol {
     name: String,
     kind: SymbolKind,
@@ -33,7 +33,7 @@ impl Symbol {
     }
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub enum SymbolKind {
     Var { is_mut: bool, ty: TolType },
     Fn { ret_ty: TolType, params: Vec<Param> },

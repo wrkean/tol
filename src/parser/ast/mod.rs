@@ -36,6 +36,10 @@ impl Param {
     pub fn span(&self) -> Span {
         self.span.clone()
     }
+
+    pub fn span_ref(&self) -> &Span {
+        &self.span
+    }
 }
 
 #[derive(Debug)]

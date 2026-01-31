@@ -1,6 +1,10 @@
 #![allow(unused)]
 
-use std::{io, sync::Arc};
+use std::{
+    cmp::{self, Ordering},
+    io,
+    sync::Arc,
+};
 
 use colored::Colorize;
 use miette::{Diagnostic, LabeledSpan, SourceSpan};
@@ -164,7 +168,25 @@ pub enum CompilerError {
         declared_span: SourceSpan,
     },
 
-    #[error("{}", format!("{error_msg}").bright_red())]
+    #[error("{}", {
+        match param_len.cmp(arg_len) {
+            Ordering::Less => format!("nasobrahan ang nailagay na argumento ({}), umaasa lamang ng ({})", arg_len, param_len).bright_red(),
+            Ordering::Greater => format!("kulang ang binigay na argumento ({}), umaasa ng ({})", arg_len, param_len).bright_red(),
+            _ => unreachable!()
+        }
+    })]
+    ParamsArgsCountMismatch {
+        param_len: usize,
+        arg_len: usize,
+
+        #[label("{param_len} inaasahang argumento")]
+        params_span: SourceSpan,
+
+        #[label("ngunit {arg_len} ang naibigay na argumento")]
+        args_span: SourceSpan,
+    },
+
+    #[error("{}", error_msg.bright_red())]
     Custom {
         error_msg: String,
 

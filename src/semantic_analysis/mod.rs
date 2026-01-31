@@ -1,4 +1,7 @@
-use std::collections::{HashMap, hash_map::Entry};
+use std::{
+    collections::{HashMap, hash_map::Entry},
+    process::id,
+};
 
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
@@ -22,6 +25,7 @@ pub struct AnalyzerCtx {
     global_scope: HashMap<String, SymbolId>,
     symbol_table: Vec<Symbol>,
     symbol_scopes: Vec<HashMap<String, SymbolId>>,
+    fn_ret_types: Vec<TolType>,
 }
 
 impl AnalyzerCtx {
@@ -30,6 +34,7 @@ impl AnalyzerCtx {
             global_scope: HashMap::new(),
             symbol_table: Vec::new(),
             symbol_scopes: Vec::new(),
+            fn_ret_types: vec![TolType::Unknown],
         }
     }
 
@@ -92,12 +97,14 @@ impl AnalyzerCtx {
         } else {
             for scope in self.symbol_scopes.iter().rev() {
                 match scope.get(symbol_name) {
-                    Some(id) => Some(&self.symbol_table[*id]),
+                    Some(id) => return Some(&self.symbol_table[*id]),
                     None => continue,
                 };
             }
 
-            None
+            self.global_scope
+                .get(symbol_name)
+                .map(|id| &self.symbol_table[*id])
         }
     }
 
@@ -106,6 +113,27 @@ impl AnalyzerCtx {
             ExprKind::Identifier(s) => self.lookup_symbol(s),
             _ => None,
         }
+    }
+
+    /// Returns true if there is no need to declare the symbol. This check needs
+    /// to be done before each statement that can be in the global scope because
+    /// the declaration pass declares global symbols beforehand.
+    pub fn is_already_declared_as_global(&self, symbol_name: &str) -> bool {
+        self.global_scope.contains_key(symbol_name) && self.is_currently_in_global_scope()
+    }
+
+    /// Changes current function return type into a new one
+    pub fn change_return_type(&mut self, ret_ty: &TolType) {
+        self.fn_ret_types.push(ret_ty.clone());
+    }
+
+    /// Resets the current expected return type to the previous one
+    pub fn reset_return_type(&mut self) {
+        self.fn_ret_types.pop();
+    }
+
+    pub fn current_fn_return_type(&self) -> &TolType {
+        self.fn_ret_types.last().unwrap_or(&TolType::Unknown)
     }
 }
 
@@ -129,12 +157,15 @@ impl Analyzer {
                 error_reporter.add_error(e);
             });
         }
+
+        // println!("{:#?}", self.ctx.global_scope);
+        // println!("{:#?}", self.ctx.symbol_table);
     }
 
     fn analyze_stmt(&mut self, stmt: &Stmt) -> Result<(), CompilerError> {
         match stmt.kind() {
             StmtKind::AngDapat { .. } => self.analyze_angdapat(stmt),
-            StmtKind::Paraan { .. } => todo!(),
+            StmtKind::Paraan { .. } => self.analyze_paraan(stmt),
             StmtKind::Habang { cond, block } => todo!(),
             StmtKind::Block { stmts } => todo!(),
             StmtKind::Kung { branches } => todo!(),
@@ -155,12 +186,9 @@ impl Analyzer {
             unreachable!()
         };
 
-        let is_global = self.ctx.global_scope.contains_key(ident.lexeme());
-
-        // Being global means this statement is already declared in the global scope. We need to
-        // check if the current scope we are currently in is not the global scope so that duplicate
-        // declarations can be avoided.
-        if !is_global || !self.ctx.is_currently_in_global_scope() {
+        println!("Current ident: {}", ident.lexeme());
+        if !self.ctx.is_already_declared_as_global(ident.lexeme()) {
+            println!("Not declared as global yet: {}", ident.lexeme());
             if let TolType::Unknown = ty {
                 panic!("Left hand side of an `ang` or `dapat` statement can't be inferred for now");
             }
@@ -180,6 +208,65 @@ impl Analyzer {
             ty1_span: ident.span().into(),
             ty2_span: rhs.span().into(),
         })?;
+
+        Ok(())
+    }
+
+    fn analyze_paraan(&mut self, paraan: &Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Paraan {
+            ident,
+            params,
+            return_ty,
+            block,
+        } = paraan.kind()
+        else {
+            unreachable!()
+        };
+
+        if !self.ctx.is_already_declared_as_global(ident.lexeme()) {
+            let kind = SymbolKind::Fn {
+                ret_ty: return_ty.clone(),
+                params: params.clone(),
+            };
+            self.ctx
+                .declare_symbol(ident.lexeme(), kind, ident.span())?;
+        }
+
+        self.ctx.change_return_type(return_ty);
+        self.ctx.enter_scope(); // Enter params scope
+        self.analyze_params(params)?;
+        self.analyze_block(block)?;
+        self.ctx.exit_scope(); // Exit params scope
+        self.ctx.reset_return_type();
+
+        Ok(())
+    }
+
+    fn analyze_params(&mut self, params: &[Param]) -> Result<(), CompilerError> {
+        for param in params {
+            let kind = SymbolKind::Var {
+                is_mut: true,
+                ty: param.ty().clone(),
+            };
+            self.ctx
+                .declare_symbol(param.ident().lexeme(), kind, param.ident().span())?;
+        }
+
+        Ok(())
+    }
+
+    fn analyze_block(&mut self, block: &Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Block { stmts } = block.kind() else {
+            unreachable!()
+        };
+
+        self.ctx.enter_scope();
+
+        for stmt in stmts {
+            self.analyze_stmt(stmt)?;
+        }
+
+        self.ctx.exit_scope();
 
         Ok(())
     }
@@ -204,7 +291,7 @@ impl Analyzer {
         let sym = self
             .ctx
             .lookup_symbol(id)
-            .ok_or_else(|| CompilerError::UndeclaredSymbol {
+            .ok_or(CompilerError::UndeclaredSymbol {
                 symbol_span: ident.span().into(),
             })?;
 
@@ -319,7 +406,25 @@ impl Analyzer {
 
         match sym.kind().clone() {
             SymbolKind::Fn { ret_ty, params } => {
-                self.check_call(&params, args)?;
+                let params_span_start = sym.span_ref().start; // Name of the function
+                let params_span_end = if params.is_empty() {
+                    sym.span_ref().end
+                } else {
+                    params.last().unwrap().span_ref().end
+                };
+
+                let args_span_start = callee.span_ref().start;
+                let args_span_end = if args.is_empty() {
+                    callee.span_ref().end
+                } else {
+                    args.last().unwrap().span_ref().end
+                };
+                self.check_call(
+                    &params,
+                    args,
+                    params_span_start..params_span_end,
+                    args_span_start..args_span_end,
+                )?;
 
                 Ok(ret_ty)
             }
@@ -330,7 +435,22 @@ impl Analyzer {
         }
     }
 
-    fn check_call(&mut self, params: &[Param], args: &[Expr]) -> Result<(), CompilerError> {
+    fn check_call(
+        &mut self,
+        params: &[Param],
+        args: &[Expr],
+        params_span: Span,
+        args_span: Span,
+    ) -> Result<(), CompilerError> {
+        if params.len() != args.len() {
+            return Err(CompilerError::ParamsArgsCountMismatch {
+                param_len: params.len(),
+                arg_len: args.len(),
+                params_span: params_span.into(),
+                args_span: args_span.into(),
+            });
+        }
+
         for (param, arg) in params.iter().zip(args) {
             let arg_ty = self.analyze_expr(arg)?;
             param
