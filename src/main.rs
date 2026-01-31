@@ -6,6 +6,7 @@ mod common;
 mod compiler;
 mod lexer;
 mod parser;
+mod semantic_analysis;
 mod toltype;
 
 fn main() {

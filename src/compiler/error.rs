@@ -1,9 +1,13 @@
 #![allow(unused)]
 
-use std::{io, sync::Arc};
+use std::{
+    cmp::{self, Ordering},
+    io,
+    sync::Arc,
+};
 
 use colored::Colorize;
-use miette::{Diagnostic, SourceSpan};
+use miette::{Diagnostic, LabeledSpan, SourceSpan};
 use thiserror::Error;
 
 /// Main compiler error
@@ -76,6 +80,130 @@ pub enum CompilerError {
     InvalidStartOfStatement {
         #[label("hindi ito maaaring magsimula ng statement")]
         found_span: SourceSpan,
+    },
+
+    #[error("{}", "naideklara ulit ang simbolo sa kasalukuyang sakop".bright_red())]
+    #[diagnostic(help(
+        "maaari lamang maideklara ang parehong simbolo kung hindi sila nasa kaparehong sakop"
+    ))]
+    Redeclaration {
+        #[label("naideklara na dito")]
+        declared_span: SourceSpan,
+
+        #[label("ngunit naideklara ulit dito sa kaparehong sakop")]
+        redeclared_span: SourceSpan,
+    },
+
+    #[error("{}", format!("hindi pwede sa labas ng function ang `{stmt_name}`").bright_red())]
+    NonGlobalStmtInGlobal {
+        stmt_name: String,
+
+        #[label("tanggalin ito o ilagay sa loob ng isang paraan")]
+        stmt_span: SourceSpan,
+    },
+
+    #[error("{}", "hindi naideklarang pangalan".bright_red())]
+    UndeclaredSymbol {
+        #[label("hindi pa ito naideklara")]
+        symbol_span: SourceSpan,
+    },
+
+    #[error("{}", "hindi inaasahang tipo".bright_red())]
+    UnexpectedType {
+        expected: String,
+        found: String,
+
+        #[label("umasa ng `{expected}`, pero ang expresyong ito ay may tipong `{found}`")]
+        expr_span: SourceSpan,
+    },
+
+    #[error("{}", format!("mismatch ng dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
+    TypeMismatch {
+        ty1: String,
+        ty2: String,
+
+        #[label("ito ay `{ty1}`")]
+        ty1_span: SourceSpan,
+
+        #[label("ito ay `{ty2}`")]
+        ty2_span: SourceSpan,
+    },
+
+    #[error("{}", format!("mismatch ng dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
+    TypeMismatchInExpr {
+        ty1: String,
+        ty2: String,
+
+        #[label("hindi magawa ang expresyong ito dahil hindi macoerce ang `{ty1}` at `{ty2}`")]
+        expr_span: SourceSpan,
+    },
+
+    #[error("{}", "may mga error na naganap".bright_red())]
+    RelatedErrors {
+        #[related]
+        errors: Vec<CompilerError>,
+    },
+
+    #[error("{}", "maling lvalue".bright_red())]
+    #[diagnostic(help(
+        "ang mga lvalue ay mga value na nilalagay sa kaliwa ng `=`. Halimbawa nito ay ang mga pangalan"
+    ))]
+    UnexpectedLvalue {
+        #[label("ang expresyong ito ay hindi isang lvalue")]
+        expr_span: SourceSpan,
+    },
+
+    #[error("{}", "maling value ang tinawag".bright_red())]
+    NonCallableValue {
+        #[label("ang expresyong ito ay hindi natatawag")]
+        callee_span: SourceSpan,
+    },
+
+    #[error("{}", "tinawag ang hindi paraan".bright_red())]
+    CallingNonFunction {
+        #[label("hindi ito idineklara bilang paraan")]
+        callee_span: SourceSpan,
+
+        #[label("idineklara dito")]
+        declared_span: SourceSpan,
+    },
+
+    #[error("{}", {
+        match param_len.cmp(arg_len) {
+            Ordering::Less => format!("nasobrahan ang nailagay na argumento ({}), umaasa lamang ng ({})", arg_len, param_len).bright_red(),
+            Ordering::Greater => format!("kulang ang binigay na argumento ({}), umaasa ng ({})", arg_len, param_len).bright_red(),
+            _ => unreachable!()
+        }
+    })]
+    ParamsArgsCountMismatch {
+        param_len: usize,
+        arg_len: usize,
+
+        #[label("{param_len} inaasahang argumento")]
+        params_span: SourceSpan,
+
+        #[label("ngunit {arg_len} ang naibigay na argumento")]
+        args_span: SourceSpan,
+    },
+
+    #[error("{}", "walang kondisyon sa hindi pinakahuling `kungdi`".bright_red())]
+    #[diagnostic(help(
+        "maaari lamang na walang kondisyon ang `kungdi` kung ito ay pinakahuling `kungdi`"
+    ))]
+    NoCondOnNonLastKungBranch {
+        #[label("kailangan na may kondisyon ang `kungdi` na ito")]
+        kungdi_span: SourceSpan,
+    },
+
+    #[error("{}", error_msg.bright_red())]
+    Custom {
+        error_msg: String,
+
+        #[label(collection)]
+        labels: Vec<LabeledSpan>,
+
+        #[help]
+        help: Option<String>,
     },
 
     #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
