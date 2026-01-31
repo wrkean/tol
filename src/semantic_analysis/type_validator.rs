@@ -49,7 +49,7 @@ fn validate_stmt_types(stmt: &mut Stmt, ctx: &mut AnalyzerCtx) {
 fn validate_type(ty: &mut TolType, ctx: &mut AnalyzerCtx) {
     match ty {
         // TODO: UPDATE once composite types are implemented
-        TolType::UnknownIdentifier(s) => todo!(),
+        TolType::UnknownIdentifier(s) => todo!("{s}"),
         _ => {}
     }
 }

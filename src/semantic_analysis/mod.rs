@@ -166,7 +166,7 @@ impl Analyzer {
             StmtKind::Habang { .. } => self.analyze_habang(stmt),
             StmtKind::Block { .. } => self.analyze_block(stmt),
             StmtKind::Kung { .. } => self.analyze_kung(stmt),
-            StmtKind::Ibalik { rhs } => todo!(),
+            StmtKind::Ibalik { .. } => self.analyze_ibalik(stmt),
             StmtKind::Para { bind, iter, block } => todo!(),
             StmtKind::Null => todo!(),
         }
@@ -298,6 +298,44 @@ impl Analyzer {
             }
 
             self.analyze_block(branch.block())?;
+        }
+
+        Ok(())
+    }
+
+    fn analyze_ibalik(&mut self, ibalik: &Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Ibalik { rhs } = ibalik.kind() else {
+            unreachable!()
+        };
+
+        let fn_return_type = self.ctx.current_fn_return_type().clone();
+        match rhs {
+            Some(ex) => {
+                let ex_ty = self.analyze_expr(ex)?;
+                if let TolType::Unknown = fn_return_type {
+                    return Err(CompilerError::NonGlobalStmtInGlobal {
+                        stmt_name: "`return`".to_string(),
+                        stmt_span: ibalik.span().into(),
+                    });
+                }
+
+                fn_return_type
+                    .coerce(&ex_ty)
+                    .ok_or(CompilerError::UnexpectedType {
+                        expected: fn_return_type.to_string(),
+                        found: ex_ty.to_string(),
+                        expr_span: ex.span().into(),
+                    })?;
+            }
+            None => {
+                if fn_return_type != TolType::Void {
+                    return Err(CompilerError::UnexpectedType {
+                        expected: fn_return_type.to_string(),
+                        found: TolType::Void.to_string(),
+                        expr_span: ibalik.span().into(),
+                    });
+                }
+            }
         }
 
         Ok(())
