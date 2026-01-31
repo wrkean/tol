@@ -167,8 +167,8 @@ impl Analyzer {
             StmtKind::Block { .. } => self.analyze_block(stmt),
             StmtKind::Kung { .. } => self.analyze_kung(stmt),
             StmtKind::Ibalik { .. } => self.analyze_ibalik(stmt),
-            StmtKind::Para { bind, iter, block } => todo!(),
-            StmtKind::Null => todo!(),
+            StmtKind::Para { .. } => todo!("Cannot analyze `para` statement yet, don't use them"),
+            StmtKind::Null => Ok(()),
         }
     }
 
@@ -183,9 +183,7 @@ impl Analyzer {
             unreachable!()
         };
 
-        println!("Current ident: {}", ident.lexeme());
         if !self.ctx.is_already_declared_as_global(ident.lexeme()) {
-            println!("Not declared as global yet: {}", ident.lexeme());
             if let TolType::Unknown = ty {
                 panic!("Left hand side of an `ang` or `dapat` statement can't be inferred for now");
             }
