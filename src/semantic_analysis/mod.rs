@@ -166,7 +166,7 @@ impl Analyzer {
         match stmt.kind() {
             StmtKind::AngDapat { .. } => self.analyze_angdapat(stmt),
             StmtKind::Paraan { .. } => self.analyze_paraan(stmt),
-            StmtKind::Habang { cond, block } => todo!(),
+            StmtKind::Habang { .. } => self.analyze_habang(stmt),
             StmtKind::Block { stmts } => todo!(),
             StmtKind::Kung { branches } => todo!(),
             StmtKind::Ibalik { rhs } => todo!(),
@@ -251,6 +251,24 @@ impl Analyzer {
             self.ctx
                 .declare_symbol(param.ident().lexeme(), kind, param.ident().span())?;
         }
+
+        Ok(())
+    }
+
+    fn analyze_habang(&mut self, habang: &Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Habang { cond, block } = habang.kind() else {
+            unreachable!()
+        };
+
+        let cond_ty = self.analyze_expr(cond)?;
+        if cond_ty != TolType::Bool {
+            return Err(CompilerError::UnexpectedType {
+                expected: TolType::Bool.to_string(),
+                found: cond_ty.to_string(),
+                expr_span: cond.span().into(),
+            });
+        }
+        self.analyze_block(block)?;
 
         Ok(())
     }
