@@ -2,6 +2,7 @@ use clap::Parser;
 
 use crate::compiler::{Compiler, compiler_config::Config};
 
+mod codegen;
 mod common;
 mod compiler;
 mod lexer;

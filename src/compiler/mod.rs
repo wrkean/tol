@@ -1,6 +1,7 @@
-use std::fs;
+use std::fs::{self, File};
 
 use crate::{
+    codegen::codegenerator::CodeGenerator,
     compiler::{
         compiler_config::Config,
         error::{CompilerError, ErrorReporter},
@@ -28,7 +29,7 @@ impl Compiler {
         }
     }
 
-    pub fn compile(&mut self) {
+    pub fn compile(mut self) {
         if let Err(e) = self.load_source_code() {
             // Early report for now
             eprintln!("{:?}", miette::Report::new(e));
@@ -43,18 +44,22 @@ impl Compiler {
             println!("{:?} => {}", tok.kind(), tok.lexeme());
         }
         let mut parser = Parser::new(tokens, &mut self.error_reporter);
-        let ast = parser.parse();
+        let mut ast = parser.parse();
         for stmt in ast.iter() {
             println!("{:#?}", stmt);
         }
 
         let mut analyzer = Analyzer::new();
-        analyzer.analyze(ast, &mut self.error_reporter);
+        analyzer.analyze(&mut ast, &mut self.error_reporter);
 
-        self.error_reporter
-            .with_source_code(owned_source)
-            .clone()
-            .report();
+        if !self.error_reporter.has_errors() {
+            let output_file = File::create("out.c").unwrap();
+            let mut codegen = CodeGenerator::new(&ast, output_file);
+            codegen.generate(&mut self.error_reporter);
+        }
+
+        self.error_reporter.with_source_code(owned_source);
+        self.error_reporter.report();
     }
 
     fn load_source_code(&mut self) -> Result<(), CompilerError> {

@@ -1,13 +1,13 @@
-paraan foo() i32 {
+paraan foo(i na i32) i32 {
     ang x na i32 = 12
     ang y na i32 = x
     ang ba na f32 = bar()
 
-    habang x != y {
+    habang (x != y) + 2 {
         ang x na i32 = 23
     }
 }
 
 paraan bar() f32 {
-    ang fo na i32 = foo()
+    ang fo na i32 = foo(5)
 }

@@ -279,4 +279,8 @@ impl ErrorReporter {
     pub fn errors_mut(&mut self) -> &mut Vec<CompilerError> {
         &mut self.errors
     }
+
+    pub fn has_errors(&self) -> bool {
+        !self.errors.is_empty()
+    }
 }

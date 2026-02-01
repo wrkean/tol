@@ -145,9 +145,9 @@ impl Analyzer {
         }
     }
 
-    pub fn analyze(&mut self, mut ast: Ast, error_reporter: &mut ErrorReporter) {
+    pub fn analyze(&mut self, ast: &mut Ast, error_reporter: &mut ErrorReporter) {
         declare_pass::declare(&ast, &mut self.ctx, error_reporter);
-        type_validator::validate_types_in_ast(&mut ast, &mut self.ctx);
+        type_validator::validate_types_in_ast(ast, &mut self.ctx);
 
         for stmt in ast.iter() {
             self.analyze_stmt(stmt).unwrap_or_else(|e| {
