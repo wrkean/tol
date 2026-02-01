@@ -226,7 +226,7 @@ impl From<io::Error> for CompilerError {
 }
 
 /// Handles collection and reporting of errors.
-#[derive(Clone)]
+#[derive(Default, Clone)]
 pub struct ErrorReporter {
     errors: Vec<CompilerError>,
     source_code: Option<String>,

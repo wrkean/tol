@@ -164,6 +164,10 @@ impl<'ctx> Analyzer<'ctx> {
         self.compiler_ctx.set_ast(ast);
     }
 
+    pub fn ctx(&mut self) -> &mut AnalyzerCtx {
+        &mut self.ctx
+    }
+
     fn analyze_stmt(&mut self, stmt: &Stmt) -> Result<(), CompilerError> {
         match stmt.kind() {
             StmtKind::AngDapat { .. } => self.analyze_angdapat(stmt),
