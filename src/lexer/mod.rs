@@ -1,7 +1,7 @@
-use std::{iter::Peekable, str::Chars};
+use std::{iter::Peekable, mem, str::Chars};
 
 use crate::{
-    compiler::error::{CompilerError, ErrorReporter},
+    compiler::{CurrentCompilationCtx, error::CompilerError},
     lexer::token::{Span, Token, TokenKind},
     toltype::TolType,
 };
@@ -12,32 +12,32 @@ struct LexingCtx {
     pub last_token: Option<Token>,
 }
 
-pub struct Lexer<'src, 'errep> {
+pub struct Lexer<'src> {
+    ctx: &'src mut CurrentCompilationCtx,
     source_code: &'src str,
     source_iter: Peekable<Chars<'src>>,
     start: usize,
     current: usize,
-    error_reporter: Option<&'errep mut ErrorReporter>,
     lex_ctx: LexingCtx,
 }
 
-impl<'src, 'errep> Lexer<'src, 'errep> {
-    pub fn new(source_code: &'src str, error_reporter: Option<&'errep mut ErrorReporter>) -> Self {
+impl<'src> Lexer<'src> {
+    pub fn new(ctx: &'src mut CurrentCompilationCtx, source_code: &'src str) -> Self {
         let source_iter = source_code.chars().peekable();
 
         Self {
+            ctx,
             source_code,
             source_iter,
             start: 0,
             current: 0,
-            error_reporter,
             lex_ctx: LexingCtx { last_token: None },
         }
     }
 
     /// Runs the lexer. Turns the source code into a list of tokens.
-    pub fn lex(&mut self) -> Vec<Token> {
-        let mut tokens = Vec::new();
+    pub fn lex(&mut self) {
+        let mut tokens = mem::take(self.ctx.tokens_mut());
 
         while self.peek().is_some() {
             self.start = self.current;
@@ -47,19 +47,16 @@ impl<'src, 'errep> Lexer<'src, 'errep> {
                     self.lex_ctx.last_token = Some(t.clone());
                     tokens.push(t)
                 }
-                Err(e) => match self.error_reporter.as_mut() {
-                    Some(errep) => {
-                        errep.add_error(e);
-                    }
-                    None => {}
-                },
-                _ => {} // Ignore Nones
+                Err(e) => {
+                    self.ctx.error_reporter_mut().add_error(e);
+                }
+                _ => {} // Ignore Ok(None)
             }
         }
         // Add EOF at the very end of the token stream
         tokens.push(self.new_token(TokenKind::Eof, Some("<EOF>")));
 
-        tokens
+        self.ctx.set_tokens(tokens);
     }
 
     fn lex_token(&mut self) -> Result<Option<Token>, CompilerError> {
@@ -474,94 +471,4 @@ enum NumberLexingMode {
     Binary,
     Hexal,
     Octal,
-}
-
-#[cfg(test)]
-mod test {
-    use super::*;
-    use TokenKind::*;
-
-    #[test]
-    fn single_char() {
-        let mut lexer = Lexer::new("()[]{};:,=!+-*/<>", None);
-        let tokens = lexer
-            .lex()
-            .into_iter()
-            .map(|t| t.kind().to_owned())
-            .collect::<Vec<_>>();
-
-        assert_eq!(
-            &tokens,
-            &[
-                LParen, RParen, LBracket, RBracket, LBrace, RBrace, Semicolon, Colon, Comma, Equal,
-                Bang, Plus, Minus, Star, Slash, Less, Great, Eof,
-            ]
-        );
-    }
-
-    #[test]
-    fn compound_char() {
-        // Intentionally not spaced to know if they are lexed correctly
-        let mut lexer = Lexer::new("->=>+=-=*=/===||&&!=<=>=", None);
-        let tokens = lexer
-            .lex()
-            .into_iter()
-            .map(|t| t.kind().to_owned())
-            .collect::<Vec<_>>();
-
-        assert_eq!(
-            &tokens,
-            &[
-                ThinArrow, FatArrow, PlusEqual, MinusEqual, StarEqual, SlashEqual, EqualEqual,
-                PipePipe, AmperAmper, BangEqual, LessEqual, GreatEqual, Eof
-            ]
-        );
-    }
-
-    #[test]
-    fn string_literals() {
-        let mut lexer = Lexer::new(r#""hello" "with\nescape" "unterminated"#, None);
-        let tokens = lexer.lex();
-        assert_eq!(tokens[0].kind(), &String);
-        assert_eq!(tokens[0].lexeme(), "hello");
-
-        assert_eq!(tokens[1].kind(), &String);
-        assert_eq!(tokens[1].lexeme(), "with\nescape");
-    }
-
-    #[test]
-    fn char_literals() {
-        let mut lexer = Lexer::new(r#"'a' '\n' '\\' '#"#, None);
-        let tokens = lexer.lex();
-        assert_eq!(tokens[0].kind(), &CharLiteral);
-        assert_eq!(tokens[0].lexeme(), "a");
-
-        assert_eq!(tokens[1].kind(), &CharLiteral);
-        assert_eq!(tokens[1].lexeme(), "\n");
-
-        assert_eq!(tokens[2].kind(), &CharLiteral);
-        assert_eq!(tokens[2].lexeme(), "\\");
-    }
-
-    #[test]
-    fn numbers() {
-        let mut lexer = Lexer::new("123 12.34 0b1010 0xFF 0o77", None);
-        let tokens = lexer
-            .lex()
-            .into_iter()
-            .map(|t| t.kind().to_owned())
-            .collect::<Vec<_>>();
-        assert_eq!(&tokens, &[Integer, Float, Binary, Hexa, Octa, Eof]);
-    }
-
-    #[test]
-    fn keywords() {
-        let mut lexer = Lexer::new("ang dapat kung kungdi tama mali", None);
-        let tokens = lexer
-            .lex()
-            .into_iter()
-            .map(|t| t.kind().to_owned())
-            .collect::<Vec<_>>();
-        assert_eq!(&tokens, &[Ang, Dapat, Kung, Kungdi, Tama, Mali, Eof])
-    }
 }

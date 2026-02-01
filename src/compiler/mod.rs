@@ -11,8 +11,11 @@ use crate::{
         error::{CompilerError, ErrorReporter},
         module::Module,
     },
-    lexer::Lexer,
-    parser::Parser,
+    lexer::{Lexer, token::Token},
+    parser::{
+        Parser,
+        ast::{Ast, stmt::Stmt},
+    },
     semantic_analysis::Analyzer,
 };
 
@@ -37,6 +40,56 @@ impl GlobalCompilerCtx {
     }
 }
 
+pub struct CurrentCompilationCtx {
+    error_reporter: ErrorReporter,
+    tokens: Vec<Token>,
+    ast: Ast,
+    source_code: Arc<str>,
+}
+
+impl CurrentCompilationCtx {
+    pub fn new(source_code: Arc<str>) -> Self {
+        Self {
+            error_reporter: ErrorReporter::new(),
+            tokens: Vec::new(),
+            ast: Ast::new(),
+            source_code,
+        }
+    }
+
+    pub fn error_reporter_mut(&mut self) -> &mut ErrorReporter {
+        &mut self.error_reporter
+    }
+
+    pub fn source_code(&self) -> &str {
+        &self.source_code
+    }
+
+    pub fn tokens_mut(&mut self) -> &mut Vec<Token> {
+        &mut self.tokens
+    }
+
+    pub fn set_tokens(&mut self, tokens: Vec<Token>) {
+        self.tokens = tokens;
+    }
+
+    pub fn tokens(&self) -> &[Token] {
+        &self.tokens
+    }
+
+    pub fn ast_mut(&mut self) -> &mut Ast {
+        &mut self.ast
+    }
+
+    pub fn set_ast(&mut self, ast: Ast) {
+        self.ast = ast;
+    }
+
+    pub fn ast(&self) -> &[Stmt] {
+        &self.ast
+    }
+}
+
 pub struct Compiler<'global> {
     ctx: &'global mut GlobalCompilerCtx,
 }
@@ -50,19 +103,23 @@ impl<'global> Compiler<'global> {
     //
     /// Compiles given source
     pub fn compile(&mut self, source_code: Arc<str>) {
-        let mut error_reporter = ErrorReporter::new();
-        let mut lexer = Lexer::new(&source_code, Some(&mut error_reporter));
-        let tokens = lexer.lex();
+        let mut current_ctx = CurrentCompilationCtx::new(Arc::clone(&source_code));
+
+        let mut lexer = Lexer::new(&mut current_ctx, &source_code);
+        lexer.lex();
+        let tokens = current_ctx.tokens();
         for tok in tokens.iter() {
             println!("{:?} => {}", tok.kind(), tok.lexeme());
         }
-        let mut parser = Parser::new(tokens, &mut error_reporter);
-        let mut ast = parser.parse();
+
+        let mut parser = Parser::new(&mut current_ctx);
+        parser.parse();
+        let ast = current_ctx.ast();
         for stmt in ast.iter() {
             println!("{:#?}", stmt);
         }
 
-        let mut analyzer = Analyzer::new();
-        analyzer.analyze(&mut ast, &mut error_reporter);
+        let mut analyzer = Analyzer::new(&mut current_ctx);
+        analyzer.analyze();
     }
 }

@@ -1,10 +1,12 @@
 pub mod ast;
 
+use std::mem;
+
 use crate::{
-    compiler::error::{CompilerError, ErrorReporter},
+    compiler::{CurrentCompilationCtx, error::CompilerError},
     lexer::token::{Associativity, Token, TokenKind},
     parser::ast::{
-        Ast, KungBranch, Param,
+        KungBranch, Param,
         expr::{Expr, ExprKind},
         stmt::{Stmt, StmtKind},
     },
@@ -50,34 +52,29 @@ macro_rules! consume_delimiter_or_optional_comma {
     };
 }
 
-pub struct Parser<'errep> {
-    tokens: Vec<Token>,
+pub struct Parser<'ctx> {
+    ctx: &'ctx mut CurrentCompilationCtx,
     current: usize,
-    error_reporter: &'errep mut ErrorReporter,
 }
 
-impl<'errep> Parser<'errep> {
-    pub fn new(tokens: Vec<Token>, error_reporter: &'errep mut ErrorReporter) -> Self {
-        Self {
-            tokens,
-            current: 0,
-            error_reporter,
-        }
+impl<'ctx> Parser<'ctx> {
+    pub fn new(ctx: &'ctx mut CurrentCompilationCtx) -> Self {
+        Self { ctx, current: 0 }
     }
 
-    pub fn parse(&mut self) -> Ast {
-        let mut ast = Ast::new();
+    pub fn parse(&mut self) {
+        let mut ast = mem::take(self.ctx.ast_mut());
         while !self.is_at_end() {
             match self.parse_stmt() {
                 Ok(s) => ast.push(s),
                 Err(e) => {
-                    self.error_reporter.add_error(e);
+                    self.ctx.error_reporter_mut().add_error(e);
                     self.synchronize();
                 }
             }
         }
 
-        ast
+        self.ctx.set_ast(ast);
     }
 
     fn parse_stmt(&mut self) -> Result<Stmt, CompilerError> {
@@ -482,7 +479,7 @@ impl<'errep> Parser<'errep> {
         self.advance();
 
         while !self.is_at_end() {
-            let previous = &self.tokens[self.current - 1];
+            let previous = &self.ctx.tokens()[self.current - 1];
 
             // Tokens provided here are statement delimiters
             if matches!(previous.kind(), TokenKind::Semicolon | TokenKind::RBrace) {
@@ -502,7 +499,7 @@ impl<'errep> Parser<'errep> {
             panic!("Trying to peek while out of bounds")
         }
 
-        &self.tokens[self.current]
+        &self.ctx.tokens()[self.current]
     }
 
     fn advance(&mut self) -> &Token {
@@ -511,7 +508,7 @@ impl<'errep> Parser<'errep> {
         }
 
         self.current += 1;
-        &self.tokens[self.current - 1]
+        &self.ctx.tokens()[self.current - 1]
     }
 
     fn consume(
@@ -537,10 +534,10 @@ impl<'errep> Parser<'errep> {
     }
 
     fn is_at_end(&self) -> bool {
-        self.current >= self.tokens.len() - 1 // This points to the EOF token
+        self.current >= self.ctx.tokens().len() - 1 // This points to the EOF token
     }
 
     fn is_out_of_bounds(&self) -> bool {
-        self.current >= self.tokens.len()
+        self.current >= self.ctx.tokens().len()
     }
 }
