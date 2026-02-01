@@ -11,6 +11,7 @@ use crate::{
     common,
     compiler::{
         compiler_config::Config,
+        contexts::{CurrentCompilationCtx, GlobalCompilerCtx},
         error::{CompilerError, ErrorReporter},
         module::Module,
     },
@@ -23,75 +24,10 @@ use crate::{
 };
 
 pub mod compiler_config;
+pub mod contexts;
 pub mod driver;
 pub mod error;
 pub mod module;
-
-pub struct GlobalCompilerCtx {
-    // errors: Vec<ErrorReporter>,
-    module_table: Vec<Rc<Module>>,
-    main_module: Option<Rc<Module>>,
-}
-
-impl GlobalCompilerCtx {
-    pub fn new() -> Self {
-        Self {
-            // errors: Vec::new(),
-            module_table: Vec::new(),
-            main_module: None,
-        }
-    }
-}
-
-pub struct CurrentCompilationCtx {
-    error_reporter: ErrorReporter,
-    tokens: Vec<Token>,
-    ast: Ast,
-    source_code: Arc<str>,
-}
-
-impl CurrentCompilationCtx {
-    pub fn new(source_code: Arc<str>) -> Self {
-        Self {
-            error_reporter: ErrorReporter::new(),
-            tokens: Vec::new(),
-            ast: Ast::new(),
-            source_code,
-        }
-    }
-
-    pub fn error_reporter_mut(&mut self) -> &mut ErrorReporter {
-        &mut self.error_reporter
-    }
-
-    pub fn source_code(&self) -> &str {
-        &self.source_code
-    }
-
-    pub fn tokens_mut(&mut self) -> &mut Vec<Token> {
-        &mut self.tokens
-    }
-
-    pub fn set_tokens(&mut self, tokens: Vec<Token>) {
-        self.tokens = tokens;
-    }
-
-    pub fn tokens(&self) -> &[Token] {
-        &self.tokens
-    }
-
-    pub fn ast_mut(&mut self) -> &mut Ast {
-        &mut self.ast
-    }
-
-    pub fn set_ast(&mut self, ast: Ast) {
-        self.ast = ast;
-    }
-
-    pub fn ast(&self) -> &[Stmt] {
-        &self.ast
-    }
-}
 
 pub struct Compiler<'global> {
     ctx: &'global mut GlobalCompilerCtx,
@@ -109,7 +45,6 @@ impl<'global> Compiler<'global> {
         let source_code = fs::read_to_string(&source_path)?;
         let source_code: Arc<str> = Arc::from(source_code);
         let module_name = common::get_module_name(&source_path)?;
-
         let mut current_ctx = CurrentCompilationCtx::new(Arc::clone(&source_code));
 
         let mut lexer = Lexer::new(&mut current_ctx, &source_code);
@@ -129,6 +64,7 @@ impl<'global> Compiler<'global> {
         let mut analyzer = Analyzer::new(&mut current_ctx);
         analyzer.analyze();
 
+        // Take and pass ownership of values needed by the module
         let analyzer_ctx = analyzer.ctx();
         let global_scope = mem::take(analyzer_ctx.global_scope_mut());
         let symbols = mem::take(analyzer_ctx.symbol_table_mut());

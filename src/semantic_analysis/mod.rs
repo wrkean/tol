@@ -4,7 +4,7 @@ use std::{
 };
 
 use crate::{
-    compiler::{CurrentCompilationCtx, error::CompilerError},
+    compiler::{contexts::CurrentCompilationCtx, error::CompilerError},
     lexer::token::{Span, TokenKind},
     parser::ast::{
         Param,

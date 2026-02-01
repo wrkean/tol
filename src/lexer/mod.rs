@@ -1,7 +1,7 @@
 use std::{iter::Peekable, mem, str::Chars};
 
 use crate::{
-    compiler::{CurrentCompilationCtx, error::CompilerError},
+    compiler::{contexts::CurrentCompilationCtx, error::CompilerError},
     lexer::token::{Span, Token, TokenKind},
     toltype::TolType,
 };
