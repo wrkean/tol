@@ -10,8 +10,19 @@ pub struct Config {
     pub input: PathBuf,
 
     /// The output path in which to emit the executable
-    #[arg(short, help = "Ang path kung saan ilalabas ang executable")]
+    #[arg(
+        short,
+        long = "awtput",
+        help = "Ang path kung saan ilalabas ang executable"
+    )]
     pub output: Option<PathBuf>,
+
+    /// The output path in which to emit c files
+    #[arg(
+        long = "maglabas-ng-c",
+        help = "Ilabas ang C file na na-codegen sa path"
+    )]
+    pub emit_c_path: Option<PathBuf>,
 }
 
 // #[derive(Subcommand)]
