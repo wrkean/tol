@@ -2,3 +2,4 @@
 /derive_macro/target
 
 compiler.log
+out.c
