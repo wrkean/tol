@@ -1,5 +1,5 @@
 use std::{
-    fs::{self, File},
+    fs::{self},
     mem,
     path::PathBuf,
     rc::Rc,
@@ -7,19 +7,14 @@ use std::{
 };
 
 use crate::{
-    codegen::codegenerator::CodeGenerator,
     common,
     compiler::{
-        compiler_config::Config,
         contexts::{CurrentCompilationCtx, GlobalCompilerCtx},
-        error::{CompilerError, ErrorReporter},
+        error::CompilerError,
         module::Module,
     },
-    lexer::{Lexer, token::Token},
-    parser::{
-        Parser,
-        ast::{Ast, stmt::Stmt},
-    },
+    lexer::Lexer,
+    parser::Parser,
     semantic_analysis::Analyzer,
 };
 
@@ -41,7 +36,7 @@ impl<'global> Compiler<'global> {
     // TODO: Accept something that supports multiple types later (?)
     //
     /// Compiles file in the given path
-    pub fn compile(&mut self, source_path: PathBuf) -> Result<Rc<Module>, CompilerError> {
+    pub fn compile(&mut self, source_path: PathBuf, is_main: bool) -> Result<(), CompilerError> {
         let source_code = fs::read_to_string(&source_path)?;
         let source_code: Arc<str> = Arc::from(source_code);
         let module_name = common::get_module_name(&source_path)?;
@@ -80,6 +75,12 @@ impl<'global> Compiler<'global> {
             error_reporter,
         );
 
-        Ok(Rc::new(module))
+        if is_main {
+            self.ctx.set_main_module(Rc::new(module));
+        } else {
+            self.ctx.add_module(Rc::new(module));
+        }
+
+        Ok(())
     }
 }

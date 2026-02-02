@@ -20,6 +20,14 @@ impl GlobalCompilerCtx {
             main_module: None,
         }
     }
+
+    pub fn add_module(&mut self, module: Rc<Module>) {
+        self.module_table.push(module);
+    }
+
+    pub fn set_main_module(&mut self, module: Rc<Module>) {
+        self.main_module = Some(module);
+    }
 }
 
 pub struct CurrentCompilationCtx {

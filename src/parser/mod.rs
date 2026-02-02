@@ -3,7 +3,7 @@ pub mod ast;
 use std::mem;
 
 use crate::{
-    compiler::{CurrentCompilationCtx, error::CompilerError},
+    compiler::{contexts::CurrentCompilationCtx, error::CompilerError},
     lexer::token::{Associativity, Token, TokenKind},
     parser::ast::{
         KungBranch, Param,
