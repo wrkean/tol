@@ -96,10 +96,17 @@ impl<'gctx> CodeGenerator<'gctx> {
 typedef struct {}##inner_ty {{ \
     inner_ty* data; \
     size_t len; \
-}} {}##inner_ty;
+}} {}##inner_ty
 ", // Newline intentional
             TOL_SLICE_TYPE_NAME, TOL_SLICE_TYPE_NAME
         )?;
+
+        // Create struct declarations
+        for (_, ty) in self.global_ctx.initialized_slice_types() {
+            write!(out, "DEFINE_TOL_SLICE(");
+            ty.gen_c(out, &mut self.ctx)?;
+            writeln!(out, ");")?;
+        }
 
         Ok(())
     }

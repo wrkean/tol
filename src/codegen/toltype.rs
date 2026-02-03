@@ -7,7 +7,7 @@ use crate::{
 };
 
 impl<W: Write> GenC<W> for TolType {
-    fn gen_c(&self, out: &mut W, _ctx: &mut CodegenCtx) -> io::Result<()> {
+    fn gen_c(&self, out: &mut W, ctx: &mut CodegenCtx) -> io::Result<()> {
         match self {
             TolType::U8 => write!(out, "uint8_t"),
             TolType::U16 => write!(out, "uint16_t"),
@@ -29,8 +29,11 @@ impl<W: Write> GenC<W> for TolType {
             TolType::UnsizedInteger | TolType::UnsizedFloat | TolType::Unknown | TolType::Error => {
                 unreachable!()
             }
-            TolType::Array { inner, .. } => write!(out, "{inner}"),
-            TolType::Slice { inner } => write!(out, "{}{}", TOL_SLICE_TYPE_NAME, inner),
+            TolType::Array { inner, .. } => inner.gen_c(out, ctx),
+            TolType::Slice { inner } => {
+                write!(out, "{}", TOL_SLICE_TYPE_NAME)?;
+                inner.gen_c(out, ctx)
+            }
         }
     }
 }

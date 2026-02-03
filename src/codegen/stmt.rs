@@ -20,10 +20,8 @@ impl<W: Write> GenC<W> for Stmt {
                 }
 
                 ty.gen_c(out, ctx)?;
-                if let TolType::Array { inner, .. } = ty {
-                    write!(out, " {}[", ident.lexeme())?;
-                    inner.gen_c(out, ctx)?;
-                    write!(out, "]")?;
+                if let TolType::Array { inner, len } = ty {
+                    write!(out, " {}[{}] = ", ident.lexeme(), len.lexeme())?;
                 } else {
                     write!(out, " {} = ", ident.lexeme())?;
                 }
