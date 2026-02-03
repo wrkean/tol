@@ -55,6 +55,7 @@ impl<'global> Compiler<'global> {
         let symbols = mem::take(analyzer_ctx.symbol_table_mut());
         let ast = mem::take(current_ctx.ast_mut());
         let error_reporter = mem::take(current_ctx.error_reporter_mut());
+        let source_code = current_ctx.source_code_arc();
 
         let module = Rc::new(Module::new(
             symbols,
@@ -63,6 +64,7 @@ impl<'global> Compiler<'global> {
             module_name,
             source_path,
             error_reporter,
+            source_code,
         ));
 
         if is_main {

@@ -52,12 +52,8 @@ pub struct CurrentCompilationCtx {
 
 impl CurrentCompilationCtx {
     pub fn new(source_code: Arc<str>) -> Self {
-        let source_code: Arc<str> = Arc::from(source_code);
-        let mut error_reporter = ErrorReporter::new();
-        error_reporter.with_source_code(Arc::clone(&source_code));
-
         Self {
-            error_reporter,
+            error_reporter: ErrorReporter::new(),
             tokens: Vec::new(),
             ast: Ast::new(),
             source_code,
@@ -70,6 +66,10 @@ impl CurrentCompilationCtx {
 
     pub fn source_code(&self) -> &str {
         &self.source_code
+    }
+
+    pub fn source_code_arc(&self) -> Arc<str> {
+        Arc::clone(&self.source_code)
     }
 
     pub fn tokens_mut(&mut self) -> &mut Vec<Token> {

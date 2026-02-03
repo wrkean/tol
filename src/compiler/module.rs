@@ -13,6 +13,7 @@ pub struct Module {
     module_name: OsString,
     source_path: PathBuf,
     error_reporter: ErrorReporter,
+    source_code: Arc<str>,
 }
 
 impl Module {
@@ -23,6 +24,7 @@ impl Module {
         module_name: OsString,
         source_path: PathBuf,
         error_reporter: ErrorReporter,
+        source_code: Arc<str>,
     ) -> Self {
         Self {
             symbols,
@@ -31,6 +33,7 @@ impl Module {
             module_name,
             source_path,
             error_reporter,
+            source_code,
         }
     }
 
@@ -45,10 +48,9 @@ impl Module {
     /// Reports the errors produced by this module
     pub fn report_errors(&self) {
         for e in self.error_reporter.errors() {
-            let src_code = self.error_reporter.source().unwrap();
             eprintln!(
                 "{:?}",
-                miette::Report::new(e.clone()).with_source_code(Arc::clone(src_code))
+                miette::Report::new(e.clone()).with_source_code(Arc::clone(&self.source_code))
             )
         }
     }
