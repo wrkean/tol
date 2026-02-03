@@ -21,6 +21,7 @@ pub mod type_validator;
 
 pub type SymbolId = usize;
 
+#[derive(Default)]
 pub struct AnalyzerCtx {
     global_scope: HashMap<String, SymbolId>,
     symbol_table: Vec<Symbol>,

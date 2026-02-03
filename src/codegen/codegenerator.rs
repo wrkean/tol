@@ -1,59 +1,60 @@
 use std::{
     fs::File,
     io::{self, BufWriter, Write},
+    mem,
 };
 
 use crate::{
     codegen::{CodegenCtx, GenC},
-    compiler::error::ErrorReporter,
-    parser::ast::{
-        Ast,
-        stmt::{Stmt, StmtKind},
-    },
+    compiler::contexts::CurrentCompilationCtx,
+    parser::ast::stmt::{Stmt, StmtKind},
 };
 
-pub struct CodeGenerator<'ast> {
+pub struct CodeGenerator<'ctx> {
     out: BufWriter<File>,
     ctx: CodegenCtx,
-    ast: &'ast Ast,
+    current_ctx: &'ctx mut CurrentCompilationCtx,
 }
 
-impl<'ast> CodeGenerator<'ast> {
-    pub fn new(ast: &'ast Ast, output_file: File) -> Self {
+impl<'ctx> CodeGenerator<'ctx> {
+    pub fn new(current_ctx: &'ctx mut CurrentCompilationCtx, output_file: File) -> Self {
         Self {
             out: BufWriter::new(output_file),
             ctx: CodegenCtx::new(),
-            ast,
+            current_ctx,
         }
     }
 
-    pub fn generate(&mut self, error_reporter: &mut ErrorReporter) {
-        let mut ctx = CodegenCtx::new();
+    pub fn generate(&mut self) {
+        let ast = mem::take(self.current_ctx.ast_mut());
 
         self.generate_needed_includes().unwrap_or_else(|e| {
-            error_reporter.add_error(e.into());
+            self.current_ctx.error_reporter_mut().add_error(e.into());
         });
 
         writeln!(self.out).unwrap_or_else(|e| {
-            error_reporter.add_error(e.into());
+            self.current_ctx.error_reporter_mut().add_error(e.into());
         });
 
         // Generate forward declarations of functions
-        for stmt in self.ast {
+        for stmt in ast.iter() {
             self.gen_c_fn_header(stmt).unwrap_or_else(|e| {
-                error_reporter.add_error(e.into());
+                self.current_ctx.error_reporter_mut().add_error(e.into());
             });
         }
 
         writeln!(self.out).unwrap_or_else(|e| {
-            error_reporter.add_error(e.into());
+            self.current_ctx.error_reporter_mut().add_error(e.into());
         });
 
-        for stmt in self.ast {
-            stmt.gen_c(&mut self.out, &mut ctx).unwrap_or_else(|e| {
-                error_reporter.add_error(e.into());
-            });
+        for stmt in ast.iter() {
+            stmt.gen_c(&mut self.out, &mut self.ctx)
+                .unwrap_or_else(|e| {
+                    self.current_ctx.error_reporter_mut().add_error(e.into());
+                });
         }
+
+        self.current_ctx.set_ast(ast);
     }
 
     // Generate function header. Does not do anyting if self.kind() is not StmtKind::Paraan

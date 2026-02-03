@@ -12,6 +12,7 @@ mod toltype;
 
 fn main() {
     let config = Config::parse();
+
     if let Err(e) = driver::run_compiler(config) {
         eprintln!("{:?}", miette::Report::new(e))
     }

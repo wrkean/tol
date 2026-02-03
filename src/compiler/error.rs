@@ -229,7 +229,7 @@ impl From<io::Error> for CompilerError {
 #[derive(Default, Clone)]
 pub struct ErrorReporter {
     errors: Vec<CompilerError>,
-    source_code: Option<String>,
+    source_code: Option<Arc<str>>,
 }
 
 impl ErrorReporter {
@@ -249,7 +249,7 @@ impl ErrorReporter {
 
     /// Affects how the report looks. With source code, errors are displayed with the
     /// given source code. Used for errors that needs a span on the source code.
-    pub fn with_source_code(&mut self, source_code: String) -> &mut Self {
+    pub fn with_source_code(&mut self, source_code: Arc<str>) -> &mut Self {
         self.source_code = Some(source_code);
 
         self
@@ -259,12 +259,10 @@ impl ErrorReporter {
     pub fn report(self) {
         match self.source_code {
             Some(s) => {
-                let src = Arc::<str>::from(s);
-
                 for e in self.errors {
                     eprintln!(
                         "{:?}",
-                        miette::Report::new(e).with_source_code(Arc::clone(&src))
+                        miette::Report::new(e).with_source_code(Arc::clone(&s))
                     );
                 }
             }
@@ -280,7 +278,19 @@ impl ErrorReporter {
         &mut self.errors
     }
 
+    pub fn errors(&self) -> &[CompilerError] {
+        &self.errors
+    }
+
     pub fn has_errors(&self) -> bool {
         !self.errors.is_empty()
+    }
+
+    pub fn has_source_code(&self) -> bool {
+        self.source_code.is_some()
+    }
+
+    pub fn source(&self) -> Option<&Arc<str>> {
+        self.source_code.as_ref()
     }
 }

@@ -1,12 +1,15 @@
 use std::{
-    fs::{self},
+    fs::{self, File},
     mem,
     path::PathBuf,
     rc::Rc,
     sync::Arc,
 };
 
+use colored::customcolors;
+
 use crate::{
+    codegen::codegenerator::CodeGenerator,
     common,
     compiler::{
         contexts::{CurrentCompilationCtx, GlobalCompilerCtx},
@@ -15,7 +18,7 @@ use crate::{
     },
     lexer::Lexer,
     parser::Parser,
-    semantic_analysis::Analyzer,
+    semantic_analysis::{Analyzer, AnalyzerCtx},
 };
 
 pub mod compiler_config;
@@ -42,44 +45,67 @@ impl<'global> Compiler<'global> {
         let module_name = common::get_module_name(&source_path)?;
         let mut current_ctx = CurrentCompilationCtx::new(Arc::clone(&source_code));
 
-        let mut lexer = Lexer::new(&mut current_ctx, &source_code);
-        lexer.lex();
-        let tokens = current_ctx.tokens();
-        for tok in tokens.iter() {
-            println!("{:?} => {}", tok.kind(), tok.lexeme());
-        }
-
-        let mut parser = Parser::new(&mut current_ctx);
-        parser.parse();
-        let ast = current_ctx.ast();
-        for stmt in ast.iter() {
-            println!("{:#?}", stmt);
-        }
-
-        let mut analyzer = Analyzer::new(&mut current_ctx);
-        analyzer.analyze();
+        self.lex(&mut current_ctx, &source_code);
+        self.parse(&mut current_ctx);
+        let mut analyzer_ctx = self.analyze(&mut current_ctx);
+        self.codegen(&mut current_ctx)?;
 
         // Take and pass ownership of values needed by the module
-        let analyzer_ctx = analyzer.ctx();
         let global_scope = mem::take(analyzer_ctx.global_scope_mut());
         let symbols = mem::take(analyzer_ctx.symbol_table_mut());
         let ast = mem::take(current_ctx.ast_mut());
         let error_reporter = mem::take(current_ctx.error_reporter_mut());
 
-        let module = Module::new(
+        let module = Rc::new(Module::new(
             symbols,
             global_scope,
             ast,
             module_name,
             source_path,
             error_reporter,
-        );
+        ));
 
         if is_main {
-            self.ctx.set_main_module(Rc::new(module));
+            self.ctx.set_main_module(Rc::clone(&module));
+            self.ctx.add_module(Rc::clone(&module));
         } else {
-            self.ctx.add_module(Rc::new(module));
+            self.ctx.add_module(Rc::clone(&module));
         }
+
+        Ok(())
+    }
+
+    fn lex(&mut self, current_ctx: &mut CurrentCompilationCtx, source_code: &str) {
+        let mut lexer = Lexer::new(current_ctx, source_code);
+        lexer.lex();
+        let tokens = current_ctx.tokens();
+        for tok in tokens.iter() {
+            println!("{:?} => {}", tok.kind(), tok.lexeme());
+        }
+    }
+
+    fn parse(&mut self, current_ctx: &mut CurrentCompilationCtx) {
+        let mut parser = Parser::new(current_ctx);
+        parser.parse();
+        for stmt in current_ctx.ast() {
+            println!("{:#?}", stmt);
+        }
+    }
+
+    fn analyze(&mut self, current_ctx: &mut CurrentCompilationCtx) -> AnalyzerCtx {
+        let mut analyzer = Analyzer::new(current_ctx);
+        analyzer.analyze();
+
+        mem::take(analyzer.ctx())
+    }
+
+    fn codegen(&mut self, current_ctx: &mut CurrentCompilationCtx) -> Result<(), CompilerError> {
+        let output_file = match &self.ctx.config().output {
+            Some(p) => File::create(p),
+            None => File::create("out.c"),
+        }?;
+        let mut codegen = CodeGenerator::new(current_ctx, output_file);
+        codegen.generate();
 
         Ok(())
     }

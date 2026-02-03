@@ -1,21 +1,22 @@
 use std::{rc::Rc, sync::Arc};
 
 use crate::{
-    compiler::{error::ErrorReporter, module::Module},
+    compiler::{compiler_config::Config, error::ErrorReporter, module::Module},
     lexer::token::Token,
     parser::ast::{Ast, stmt::Stmt},
 };
 
 pub struct GlobalCompilerCtx {
-    // errors: Vec<ErrorReporter>,
+    config: Config,
     module_table: Vec<Rc<Module>>,
     main_module: Option<Rc<Module>>,
 }
 
 impl GlobalCompilerCtx {
-    pub fn new() -> Self {
+    pub fn new(config: Config) -> Self {
         Self {
             // errors: Vec::new(),
+            config,
             module_table: Vec::new(),
             main_module: None,
         }
@@ -28,6 +29,18 @@ impl GlobalCompilerCtx {
     pub fn set_main_module(&mut self, module: Rc<Module>) {
         self.main_module = Some(module);
     }
+
+    pub fn main_module(&self) -> Option<&Rc<Module>> {
+        self.main_module.as_ref()
+    }
+
+    pub fn config(&self) -> &Config {
+        &self.config
+    }
+
+    pub fn module_table(&self) -> &[Rc<Module>] {
+        &self.module_table
+    }
 }
 
 pub struct CurrentCompilationCtx {
@@ -39,8 +52,12 @@ pub struct CurrentCompilationCtx {
 
 impl CurrentCompilationCtx {
     pub fn new(source_code: Arc<str>) -> Self {
+        let source_code: Arc<str> = Arc::from(source_code);
+        let mut error_reporter = ErrorReporter::new();
+        error_reporter.with_source_code(Arc::clone(&source_code));
+
         Self {
-            error_reporter: ErrorReporter::new(),
+            error_reporter,
             tokens: Vec::new(),
             ast: Ast::new(),
             source_code,

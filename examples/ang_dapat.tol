@@ -3,7 +3,7 @@ paraan foo(i na i32) i32 {
     ang y na i32 = x
     ang ba na f32 = bar()
 
-    habang (x != y) + 2 {
+    habang x != y + 2 {
         ang x na i32 = 23
     }
 }

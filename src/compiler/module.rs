@@ -1,8 +1,8 @@
-use std::{collections::HashMap, ffi::OsString, path::PathBuf};
+use std::{collections::HashMap, ffi::OsString, path::PathBuf, sync::Arc};
 
 use crate::{
     compiler::error::ErrorReporter,
-    parser::ast::Ast,
+    parser::ast::{Ast, stmt::Stmt},
     semantic_analysis::{SymbolId, symbol::Symbol},
 };
 
@@ -31,6 +31,25 @@ impl Module {
             module_name,
             source_path,
             error_reporter,
+        }
+    }
+
+    pub fn ast(&self) -> &[Stmt] {
+        &self.ast
+    }
+
+    pub fn error_reporter_mut(&mut self) -> &mut ErrorReporter {
+        &mut self.error_reporter
+    }
+
+    /// Reports the errors produced by this module
+    pub fn report_errors(&self) {
+        for e in self.error_reporter.errors() {
+            let src_code = self.error_reporter.source().unwrap();
+            eprintln!(
+                "{:?}",
+                miette::Report::new(e.clone()).with_source_code(Arc::clone(src_code))
+            )
         }
     }
 }
