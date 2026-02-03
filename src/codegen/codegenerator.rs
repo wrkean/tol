@@ -1,7 +1,6 @@
 use std::{
     fs::File,
     io::{self, BufWriter, Write},
-    mem,
 };
 
 use crate::{

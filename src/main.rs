@@ -1,3 +1,5 @@
+#![allow(dead_code, unused)]
+
 use clap::Parser;
 
 use crate::compiler::{compiler_config::Config, driver};
