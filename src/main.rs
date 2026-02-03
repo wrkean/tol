@@ -1,7 +1,8 @@
 use clap::Parser;
 
-use crate::compiler::{Compiler, compiler_config::Config};
+use crate::compiler::{compiler_config::Config, driver};
 
+mod codegen;
 mod common;
 mod compiler;
 mod lexer;
@@ -11,6 +12,8 @@ mod toltype;
 
 fn main() {
     let config = Config::parse();
-    let mut compiler = Compiler::new(config);
-    compiler.compile();
+
+    if let Err(e) = driver::run_compiler(config) {
+        eprintln!("{:?}", miette::Report::new(e))
+    }
 }

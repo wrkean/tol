@@ -1,65 +1,113 @@
-use std::fs;
+use std::{
+    fs::{self, File},
+    mem,
+    path::PathBuf,
+    rc::Rc,
+    sync::Arc,
+};
+
+use colored::customcolors;
 
 use crate::{
+    codegen::codegenerator::CodeGenerator,
+    common,
     compiler::{
-        compiler_config::Config,
-        error::{CompilerError, ErrorReporter},
+        contexts::{CurrentCompilationCtx, GlobalCompilerCtx},
+        error::CompilerError,
+        module::Module,
     },
     lexer::Lexer,
     parser::Parser,
-    semantic_analysis::Analyzer,
+    semantic_analysis::{Analyzer, AnalyzerCtx},
 };
 
 pub mod compiler_config;
+pub mod contexts;
+pub mod driver;
 pub mod error;
+pub mod module;
 
-pub struct Compiler {
-    config: Config,
-    error_reporter: ErrorReporter,
-    root_source: Option<String>,
+pub struct Compiler<'global> {
+    ctx: &'global mut GlobalCompilerCtx,
 }
 
-impl Compiler {
-    pub fn new(config: Config) -> Self {
-        Self {
-            config,
-            error_reporter: ErrorReporter::new(),
-            root_source: None,
-        }
+impl<'global> Compiler<'global> {
+    pub fn new(ctx: &'global mut GlobalCompilerCtx) -> Self {
+        Self { ctx }
     }
 
-    pub fn compile(&mut self) {
-        if let Err(e) = self.load_source_code() {
-            // Early report for now
-            eprintln!("{:?}", miette::Report::new(e));
-            return;
+    // TODO: Accept something that supports multiple types later (?)
+    //
+    /// Compiles file in the given path
+    pub fn compile(&mut self, source_path: PathBuf, is_main: bool) -> Result<(), CompilerError> {
+        let source_code = fs::read_to_string(&source_path)?;
+        let source_code: Arc<str> = Arc::from(source_code);
+        let module_name = common::get_module_name(&source_path)?;
+        let mut current_ctx = CurrentCompilationCtx::new(Arc::clone(&source_code));
+
+        self.lex(&mut current_ctx, &source_code);
+        self.parse(&mut current_ctx);
+        let mut analyzer_ctx = self.analyze(&mut current_ctx);
+        self.codegen(&mut current_ctx)?;
+
+        // Take and pass ownership of values needed by the module
+        let global_scope = mem::take(analyzer_ctx.global_scope_mut());
+        let symbols = mem::take(analyzer_ctx.symbol_table_mut());
+        let ast = mem::take(current_ctx.ast_mut());
+        let error_reporter = mem::take(current_ctx.error_reporter_mut());
+        let source_code = current_ctx.source_code_arc();
+
+        let module = Rc::new(Module::new(
+            symbols,
+            global_scope,
+            ast,
+            module_name,
+            source_path,
+            error_reporter,
+            source_code,
+        ));
+
+        if is_main {
+            self.ctx.set_main_module(Rc::clone(&module));
+            self.ctx.add_module(Rc::clone(&module));
+        } else {
+            self.ctx.add_module(Rc::clone(&module));
         }
 
-        let source_code = self.root_source.as_ref().unwrap();
-        let owned_source = source_code.to_owned();
-        let mut lexer = Lexer::new(source_code, Some(&mut self.error_reporter));
-        let tokens = lexer.lex();
+        Ok(())
+    }
+
+    fn lex(&mut self, current_ctx: &mut CurrentCompilationCtx, source_code: &str) {
+        let mut lexer = Lexer::new(current_ctx, source_code);
+        lexer.lex();
+        let tokens = current_ctx.tokens();
         for tok in tokens.iter() {
             println!("{:?} => {}", tok.kind(), tok.lexeme());
         }
-        let mut parser = Parser::new(tokens, &mut self.error_reporter);
-        let ast = parser.parse();
-        for stmt in ast.iter() {
-            println!("{:#?}", stmt);
-        }
-
-        let mut analyzer = Analyzer::new();
-        analyzer.analyze(ast, &mut self.error_reporter);
-
-        self.error_reporter
-            .with_source_code(owned_source)
-            .clone()
-            .report();
     }
 
-    fn load_source_code(&mut self) -> Result<(), CompilerError> {
-        let source_code = fs::read_to_string(&self.config.input)?;
-        self.root_source = Some(source_code);
+    fn parse(&mut self, current_ctx: &mut CurrentCompilationCtx) {
+        let mut parser = Parser::new(current_ctx);
+        parser.parse();
+        for stmt in current_ctx.ast() {
+            println!("{:#?}", stmt);
+        }
+    }
+
+    fn analyze(&mut self, current_ctx: &mut CurrentCompilationCtx) -> AnalyzerCtx {
+        let mut analyzer = Analyzer::new(current_ctx);
+        analyzer.analyze();
+
+        mem::take(analyzer.ctx())
+    }
+
+    fn codegen(&mut self, current_ctx: &mut CurrentCompilationCtx) -> Result<(), CompilerError> {
+        let output_file = match &self.ctx.config().output {
+            Some(p) => File::create(p),
+            None => File::create("out.c"),
+        }?;
+        let mut codegen = CodeGenerator::new(current_ctx, output_file);
+        codegen.generate();
 
         Ok(())
     }

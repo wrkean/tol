@@ -1,10 +1,13 @@
-use std::collections::{HashMap, hash_map::Entry};
+use std::{
+    collections::{HashMap, hash_map::Entry},
+    mem,
+};
 
 use crate::{
-    compiler::error::{CompilerError, ErrorReporter},
+    compiler::{contexts::CurrentCompilationCtx, error::CompilerError},
     lexer::token::{Span, TokenKind},
     parser::ast::{
-        Ast, Param,
+        Param,
         expr::{Expr, ExprKind},
         stmt::{Stmt, StmtKind},
     },
@@ -18,6 +21,7 @@ pub mod type_validator;
 
 pub type SymbolId = usize;
 
+#[derive(Default)]
 pub struct AnalyzerCtx {
     global_scope: HashMap<String, SymbolId>,
     symbol_table: Vec<Symbol>,
@@ -134,29 +138,35 @@ impl AnalyzerCtx {
     }
 }
 
-pub struct Analyzer {
+pub struct Analyzer<'ctx> {
     ctx: AnalyzerCtx,
+    compiler_ctx: &'ctx mut CurrentCompilationCtx,
 }
 
-impl Analyzer {
-    pub fn new() -> Self {
+impl<'ctx> Analyzer<'ctx> {
+    pub fn new(compiler_ctx: &'ctx mut CurrentCompilationCtx) -> Self {
         Self {
             ctx: AnalyzerCtx::new(),
+            compiler_ctx,
         }
     }
 
-    pub fn analyze(&mut self, mut ast: Ast, error_reporter: &mut ErrorReporter) {
-        declare_pass::declare(&ast, &mut self.ctx, error_reporter);
+    pub fn analyze(&mut self) {
+        let mut ast = mem::take(self.compiler_ctx.ast_mut());
+        declare_pass::declare(&ast, &mut self.ctx, self.compiler_ctx.error_reporter_mut());
         type_validator::validate_types_in_ast(&mut ast, &mut self.ctx);
 
         for stmt in ast.iter() {
             self.analyze_stmt(stmt).unwrap_or_else(|e| {
-                error_reporter.add_error(e);
+                self.compiler_ctx.error_reporter_mut().add_error(e);
             });
         }
 
-        // println!("{:#?}", self.ctx.global_scope);
-        // println!("{:#?}", self.ctx.symbol_table);
+        self.compiler_ctx.set_ast(ast);
+    }
+
+    pub fn ctx(&mut self) -> &mut AnalyzerCtx {
+        &mut self.ctx
     }
 
     fn analyze_stmt(&mut self, stmt: &Stmt) -> Result<(), CompilerError> {
