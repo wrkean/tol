@@ -1,4 +1,5 @@
 pub const TOL_SLICE_TYPE_NAME: &str = "TolArray_";
+pub const TOL_DEFAULT_C_OUTPUT_PATH: &str = "out.c";
 
 use std::{
     fs::{self, File},
@@ -48,7 +49,6 @@ impl<'global> Compiler<'global> {
         self.lex(&mut current_ctx, &source_code);
         self.parse(&mut current_ctx);
         let mut analyzer_ctx = self.analyze(&mut current_ctx);
-        self.codegen(&mut current_ctx)?;
 
         // Take and pass ownership of values needed by the module
         let global_scope = mem::take(analyzer_ctx.global_scope_mut());
@@ -95,20 +95,9 @@ impl<'global> Compiler<'global> {
     }
 
     fn analyze(&mut self, current_ctx: &mut CurrentCompilationCtx) -> AnalyzerCtx {
-        let mut analyzer = Analyzer::new(current_ctx, &mut self.ctx);
+        let mut analyzer = Analyzer::new(current_ctx, self.ctx);
         analyzer.analyze();
 
         mem::take(analyzer.ctx())
-    }
-
-    fn codegen(&mut self, current_ctx: &mut CurrentCompilationCtx) -> Result<(), CompilerError> {
-        let output_file = match &self.ctx.config().output {
-            Some(p) => File::create(p),
-            None => File::create("out.c"),
-        }?;
-        let mut codegen = CodeGenerator::new(current_ctx, output_file);
-        codegen.generate();
-
-        Ok(())
     }
 }
