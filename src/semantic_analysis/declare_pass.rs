@@ -1,13 +1,7 @@
-use std::collections::hash_map::Entry;
-
 use crate::{
     compiler::error::{CompilerError, ErrorReporter},
-    lexer::token::Span,
     parser::ast::stmt::{Stmt, StmtKind},
-    semantic_analysis::{
-        AnalyzerCtx,
-        symbol::{Symbol, SymbolKind},
-    },
+    semantic_analysis::{AnalyzerCtx, symbol::SymbolKind},
     toltype::TolType,
 };
 

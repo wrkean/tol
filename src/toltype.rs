@@ -1,6 +1,9 @@
 use std::fmt;
 
-use crate::{compiler::error::CompilerError, lexer::token::TokenKind};
+use crate::{
+    compiler::error::CompilerError,
+    lexer::token::{Token, TokenKind},
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TolType {
@@ -27,6 +30,8 @@ pub enum TolType {
 
     // Composites
     UnknownIdentifier(String),
+    Array { inner: Box<TolType>, len: Token },
+    Slice { inner: Box<TolType> },
 
     // Special
     Void,
@@ -83,11 +88,7 @@ impl TolType {
     pub fn coerce(&self, other: &Self) -> Option<TolType> {
         use TolType::*;
 
-        if self == other {
-            return Some(self.clone());
-        }
-
-        match (self, other) {
+        let initial_res = match (self, other) {
             // signed ints
             (I8, I16) | (I16, I8) => Some(I16),
             (I8, I32) | (I32, I8) => Some(I32),
@@ -121,8 +122,20 @@ impl TolType {
             // unsized float
             (F32, UnsizedFloat) | (UnsizedFloat, F32) => Some(F32),
             (F64, UnsizedFloat) | (UnsizedFloat, F64) => Some(F64),
+
+            // Arrays and slices
+            (Array { .. }, Array { .. }) | (Array { .. }, Slice { .. }) => None,
+            (Slice { inner: in_slc }, Array { inner: in_arr, .. }) => {
+                in_slc.coerce(in_arr).map(|t| Slice { inner: Box::new(t) })
+            }
             _ => None,
+        };
+
+        if self == other {
+            return Some(self.clone());
         }
+
+        initial_res
     }
 
     pub fn is_numeric(&self) -> bool {
@@ -168,6 +181,8 @@ impl fmt::Display for TolType {
             TolType::Void => write!(f, "void"),
             TolType::UnknownIdentifier(s) => write!(f, "{s}"),
             TolType::Unknown => write!(f, "<Unknown>"),
+            TolType::Array { inner, len } => write!(f, "[{}]{}", len.lexeme(), inner),
+            TolType::Slice { inner } => write!(f, "[]{}", inner),
             TolType::Error => unreachable!(),
         }
     }

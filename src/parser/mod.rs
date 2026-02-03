@@ -461,6 +461,36 @@ impl<'ctx> Parser<'ctx> {
             TokenKind::Identifier => Ok(TolType::UnknownIdentifier(
                 self.advance().lexeme().to_string(),
             )),
+            TokenKind::LBracket => {
+                self.advance();
+
+                let size_tok = match self.peek().kind() {
+                    TokenKind::Integer => Some(self.advance()),
+                    TokenKind::RBracket => None,
+                    _ => {
+                        return Err(CompilerError::UnexpectedToken {
+                            expected: "integer".to_string(),
+                            found: self.peek().lexeme().to_string(),
+                            token_span: self.peek().span().into(),
+                            help: Some("Mga integer lamang ang pwede sa loob ng `[ ]`".to_string()),
+                        });
+                    }
+                }
+                .cloned();
+
+                self.consume(TokenKind::RBracket, "`]`", None)?;
+
+                let inner = self.parse_type()?;
+                Ok(match size_tok {
+                    Some(sz) => TolType::Array {
+                        inner: Box::new(inner),
+                        len: sz,
+                    },
+                    None => TolType::Slice {
+                        inner: Box::new(inner),
+                    },
+                })
+            }
             _ => {
                 let found = self.peek();
                 let (found, token_span) = { (found.lexeme().to_string(), found.span().into()) };

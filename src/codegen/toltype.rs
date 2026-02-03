@@ -2,6 +2,7 @@ use std::io::{self, Write};
 
 use crate::{
     codegen::{CodegenCtx, GenC},
+    compiler::TOL_SLICE_TYPE_NAME,
     toltype::TolType,
 };
 
@@ -28,6 +29,8 @@ impl<W: Write> GenC<W> for TolType {
             TolType::UnsizedInteger | TolType::UnsizedFloat | TolType::Unknown | TolType::Error => {
                 unreachable!()
             }
+            TolType::Array { inner, .. } => write!(out, "{inner}"),
+            TolType::Slice { inner } => write!(out, "{}{}", TOL_SLICE_TYPE_NAME, inner),
         }
     }
 }

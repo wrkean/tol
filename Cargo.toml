@@ -10,3 +10,4 @@ logos = "0.16.0"
 miette = { version = "7.6.0", features = ["fancy"] }
 thiserror = "2.0.18"
 derive_macro = { path = "./derive_macro" }
+indexmap = "2.13.0"

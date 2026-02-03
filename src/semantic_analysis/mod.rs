@@ -4,7 +4,10 @@ use std::{
 };
 
 use crate::{
-    compiler::{contexts::CurrentCompilationCtx, error::CompilerError},
+    compiler::{
+        contexts::{CurrentCompilationCtx, GlobalCompilerCtx},
+        error::CompilerError,
+    },
     lexer::token::{Span, TokenKind},
     parser::ast::{
         Param,
@@ -138,23 +141,28 @@ impl AnalyzerCtx {
     }
 }
 
-pub struct Analyzer<'ctx> {
+pub struct Analyzer<'ctx, 'gctx> {
     ctx: AnalyzerCtx,
     compiler_ctx: &'ctx mut CurrentCompilationCtx,
+    global_ctx: &'gctx mut GlobalCompilerCtx,
 }
 
-impl<'ctx> Analyzer<'ctx> {
-    pub fn new(compiler_ctx: &'ctx mut CurrentCompilationCtx) -> Self {
+impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
+    pub fn new(
+        compiler_ctx: &'ctx mut CurrentCompilationCtx,
+        global_ctx: &'gctx mut GlobalCompilerCtx,
+    ) -> Self {
         Self {
             ctx: AnalyzerCtx::new(),
             compiler_ctx,
+            global_ctx,
         }
     }
 
     pub fn analyze(&mut self) {
         let mut ast = mem::take(self.compiler_ctx.ast_mut());
         declare_pass::declare(&ast, &mut self.ctx, self.compiler_ctx.error_reporter_mut());
-        type_validator::validate_types_in_ast(&mut ast, &mut self.ctx);
+        type_validator::validate_types_in_ast(&mut ast, &mut self.ctx, self.global_ctx);
 
         for stmt in ast.iter() {
             self.analyze_stmt(stmt).unwrap_or_else(|e| {

@@ -6,7 +6,7 @@ use std::{
 
 use crate::{
     codegen::{CodegenCtx, GenC},
-    compiler::contexts::CurrentCompilationCtx,
+    compiler::{TOL_SLICE_TYPE_NAME, contexts::CurrentCompilationCtx},
     parser::ast::stmt::{Stmt, StmtKind},
 };
 
@@ -28,7 +28,7 @@ impl<'ctx> CodeGenerator<'ctx> {
     pub fn generate(&mut self) {
         let ast = mem::take(self.current_ctx.ast_mut());
 
-        self.generate_needed_includes().unwrap_or_else(|e| {
+        self.generate_prelude().unwrap_or_else(|e| {
             self.current_ctx.error_reporter_mut().add_error(e.into());
         });
 
@@ -83,11 +83,25 @@ impl<'ctx> CodeGenerator<'ctx> {
         Ok(())
     }
 
-    fn generate_needed_includes(&mut self) -> io::Result<()> {
+    fn generate_prelude(&mut self) -> io::Result<()> {
         let out = &mut self.out;
 
         writeln!(out, "#include <stdint.h>")?;
         writeln!(out, "#include <stdbool.h>")?;
+
+        writeln!(out)?;
+
+        // Write slice struct declaration macro
+        writeln!(
+            out,
+            r"#define DEFINE_TOL_SLICE(inner_ty)  \
+typedef struct {}##inner_ty {{ \
+    inner_ty* data; \
+    size_t len; \
+}} {}##inner_ty;
+", // Newline intentional
+            TOL_SLICE_TYPE_NAME, TOL_SLICE_TYPE_NAME
+        )?;
 
         Ok(())
     }

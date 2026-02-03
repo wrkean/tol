@@ -4,7 +4,7 @@ use derive_macro::TolTokenKind;
 
 pub type Span = Range<usize>;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Token {
     lexeme: String,
     kind: TokenKind,

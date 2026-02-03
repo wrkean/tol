@@ -1,3 +1,5 @@
+pub const TOL_SLICE_TYPE_NAME: &str = "TolArray_";
+
 use std::{
     fs::{self, File},
     mem,
@@ -5,8 +7,6 @@ use std::{
     rc::Rc,
     sync::Arc,
 };
-
-use colored::customcolors;
 
 use crate::{
     codegen::codegenerator::CodeGenerator,
@@ -95,7 +95,7 @@ impl<'global> Compiler<'global> {
     }
 
     fn analyze(&mut self, current_ctx: &mut CurrentCompilationCtx) -> AnalyzerCtx {
-        let mut analyzer = Analyzer::new(current_ctx);
+        let mut analyzer = Analyzer::new(current_ctx, &mut self.ctx);
         analyzer.analyze();
 
         mem::take(analyzer.ctx())

@@ -3,6 +3,7 @@ use std::io::{self, Write};
 use crate::{
     codegen::{CodegenCtx, GenC},
     parser::ast::stmt::{Stmt, StmtKind},
+    toltype::TolType,
 };
 
 impl<W: Write> GenC<W> for Stmt {
@@ -19,7 +20,13 @@ impl<W: Write> GenC<W> for Stmt {
                 }
 
                 ty.gen_c(out, ctx)?;
-                write!(out, " {} = ", ident.lexeme())?;
+                if let TolType::Array { inner, .. } = ty {
+                    write!(out, " {}[", ident.lexeme())?;
+                    inner.gen_c(out, ctx)?;
+                    write!(out, "]")?;
+                } else {
+                    write!(out, " {} = ", ident.lexeme())?;
+                }
                 rhs.gen_c(out, ctx)?;
                 write!(out, ";")?;
 
