@@ -19,13 +19,16 @@ impl<W: Write> GenC<W> for Stmt {
                     write!(out, "const ")?;
                 }
 
+                // NOTE: So many rules for ang dapat, should this be a seperate function somewhere?
                 ty.gen_c(out, ctx)?;
                 if let TolType::Array { inner, len } = ty {
-                    write!(out, " {}[{}] = ", ident.lexeme(), len.lexeme())?;
+                    write!(out, " {}[{}] = ", ident.lexeme(), len)?;
                 } else {
                     write!(out, " {} = ", ident.lexeme())?;
                 }
+
                 rhs.gen_c(out, ctx)?;
+
                 write!(out, ";")?;
 
                 Ok(())

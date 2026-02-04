@@ -8,7 +8,7 @@ use crate::{
         contexts::{CurrentCompilationCtx, GlobalCompilerCtx},
         error::CompilerError,
     },
-    lexer::token::{Span, TokenKind},
+    lexer::token::{Span, Token, TokenKind},
     parser::ast::{
         Param,
         expr::{Expr, ExprKind},
@@ -382,6 +382,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
             ExprKind::Boolean(_) => Ok(TolType::Bool),
             ExprKind::Binary { .. } => self.analyze_binary(expr),
             ExprKind::FnCall { .. } => self.analyze_fncall(expr),
+            ExprKind::ArrayLit(_) => self.analyze_arraylit(expr),
         }
     }
 
@@ -535,6 +536,35 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                 declared_span: sym.span().into(),
             }),
         }
+    }
+
+    fn analyze_arraylit(&mut self, arraylit: &Expr) -> Result<TolType, CompilerError> {
+        let ExprKind::ArrayLit(vex) = arraylit.kind() else {
+            unreachable!()
+        };
+
+        if vex.is_empty() {
+            return Ok(TolType::Array {
+                inner: Box::new(TolType::Unknown),
+                len: 0,
+            });
+        }
+
+        let expected_elem_ty = self.analyze_expr(&vex[0])?;
+        for ex in vex {
+            let elem_ty = self.analyze_expr(ex)?;
+            if expected_elem_ty.coerce(&elem_ty).is_none() {
+                return Err(CompilerError::ArrayLitTypeMismatch {
+                    first_elem_ty: expected_elem_ty.to_string(),
+                    array_lit_span: arraylit.span().into(),
+                });
+            }
+        }
+
+        Ok(TolType::Array {
+            inner: Box::new(expected_elem_ty),
+            len: vex.len(),
+        })
     }
 
     fn check_call(

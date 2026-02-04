@@ -2,13 +2,15 @@
 
 use std::{
     cmp::{self, Ordering},
-    io,
+    io, num,
     sync::Arc,
 };
 
 use colored::Colorize;
 use miette::{Diagnostic, LabeledSpan, SourceSpan};
 use thiserror::Error;
+
+use crate::lexer::token::Span;
 
 /// Main compiler error
 #[derive(Error, Debug, Diagnostic, Clone, Default, PartialEq)]
@@ -138,6 +140,17 @@ pub enum CompilerError {
         expr_span: SourceSpan,
     },
 
+    #[error("{}", "hindi magkapareho ang tipo ng mga elemento sa array".bright_red())]
+    #[diagnostic(help(
+        "subukang gawing kapareho ng tipo ng unang elemento na `{first_elem_ty}` ang iba pang mga elemento"
+    ))]
+    ArrayLitTypeMismatch {
+        first_elem_ty: String,
+
+        #[label("Sa loob ng array na ito")]
+        array_lit_span: SourceSpan,
+    },
+
     #[error("{}", "may mga error na naganap".bright_red())]
     RelatedErrors {
         #[related]
@@ -209,6 +222,14 @@ pub enum CompilerError {
     #[error("{}: {}", "mali sa I/O".bright_red(), message.bright_cyan())]
     IO { message: String },
 
+    #[error("{}: {}", "nabigo sa pagparse ng integer".bright_red(), message.bright_cyan())]
+    ParseInt {
+        message: String,
+
+        #[label("nabigong iparse ang integer na ito")]
+        int_span: SourceSpan,
+    },
+
     #[error("{}: {}", "may nakitang error".bright_red(), message.bright_cyan())]
     Other { message: String },
 
@@ -221,6 +242,23 @@ impl From<io::Error> for CompilerError {
     fn from(value: io::Error) -> Self {
         Self::IO {
             message: value.to_string(),
+        }
+    }
+}
+
+impl CompilerError {
+    pub fn from_parse_int_with_span(err: num::ParseIntError, int_span: Span) -> Self {
+        let message = match err.kind() {
+            num::IntErrorKind::InvalidDigit => "hindi numero ang naibigay",
+            num::IntErrorKind::PosOverflow => "may overflow na naganap",
+            num::IntErrorKind::NegOverflow => "may underflow na naganap",
+            num::IntErrorKind::Empty => unreachable!(),
+            _ => unreachable!(),
+        };
+
+        Self::ParseInt {
+            message: message.to_string(),
+            int_span: int_span.into(),
         }
     }
 }

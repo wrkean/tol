@@ -39,6 +39,7 @@ pub enum ExprKind {
     Identifier(String),
     Char(String),
     Boolean(String),
+    ArrayLit(Vec<Expr>),
     Binary {
         left: Box<Expr>,
         op: Token,

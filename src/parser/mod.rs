@@ -376,6 +376,22 @@ impl<'ctx> Parser<'ctx> {
 
                 Ok(expr)
             }
+            TokenKind::LBracket => {
+                let start = self.advance().span_ref().start;
+
+                let mut elems = Vec::new();
+                while self.peek().kind() != &TokenKind::RBracket {
+                    elems.push(self.parse_expression(0)?);
+                    consume_delimiter_or_optional_comma!(self, TokenKind::RBracket, "`]`")
+                }
+
+                let end = self
+                    .consume(TokenKind::RBracket, "`]`", None)?
+                    .span_ref()
+                    .end;
+
+                Ok(Expr::new(ExprKind::ArrayLit(elems), start..end))
+            }
             _ => Err(CompilerError::UnexpectedToken {
                 expected: "expresyon".to_string(),
                 found: current_tok.lexeme().to_string(),
@@ -484,7 +500,12 @@ impl<'ctx> Parser<'ctx> {
                 Ok(match size_tok {
                     Some(sz) => TolType::Array {
                         inner: Box::new(inner),
-                        len: sz,
+                        len: match sz.lexeme().parse::<usize>() {
+                            Ok(t) => t,
+                            Err(e) => {
+                                return Err(CompilerError::from_parse_int_with_span(e, sz.span()));
+                            }
+                        },
                     },
                     None => TolType::Slice {
                         inner: Box::new(inner),

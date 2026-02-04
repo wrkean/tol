@@ -38,6 +38,17 @@ impl<W: Write> GenC<W> for Expr {
 
                 Ok(())
             }
+            ExprKind::ArrayLit(exprs) => {
+                write!(out, "{{")?;
+                for (i, ex) in exprs.iter().enumerate() {
+                    ex.gen_c(out, ctx)?;
+
+                    if i != exprs.len() - 1 {
+                        write!(out, ", ")?;
+                    }
+                }
+                write!(out, "}}")
+            }
         }
     }
 }
