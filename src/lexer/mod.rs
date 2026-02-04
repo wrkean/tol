@@ -73,6 +73,7 @@ impl<'src> Lexer<'src> {
             ',' => self.new_token(TokenKind::Comma, None),
             ':' => self.new_token(TokenKind::Colon, None),
             ';' => self.new_token(TokenKind::Semicolon, None),
+            '.' => self.new_token(TokenKind::Dot, None),
             '"' => self.lex_string()?,
             '\'' => self.lex_char()?,
             '+' => {

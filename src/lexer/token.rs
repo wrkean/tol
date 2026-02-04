@@ -65,6 +65,12 @@ pub enum TokenKind {
     #[stmt_starter]
     #[keyword]
     Para,
+    #[stmt_starter]
+    #[keyword]
+    Import,
+    #[stmt_starter]
+    #[keyword]
+    Kunin,
 
     #[keyword]
     Kungdi,
@@ -131,6 +137,8 @@ pub enum TokenKind {
     Slash,
     #[operator(8, left)]
     LParen,
+    #[operator(9, left)]
+    Dot,
     Bang,
     Amper,
     Pipe,
