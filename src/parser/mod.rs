@@ -376,6 +376,34 @@ impl<'ctx> Parser<'ctx> {
 
                 Ok(expr)
             }
+            TokenKind::Amper => {
+                let op = self.advance().clone();
+                let start = op.span_ref().start;
+
+                let expr = self.parse_expression(0)?;
+                let end = expr.span_ref().end;
+                Ok(Expr::new(
+                    ExprKind::Unary {
+                        op,
+                        rhs: Box::new(expr),
+                    },
+                    start..end,
+                ))
+            }
+            TokenKind::Star => {
+                let op = self.advance().clone();
+                let start = op.span_ref().start;
+
+                let expr = self.parse_expression(0)?;
+                let end = expr.span_ref().end;
+                Ok(Expr::new(
+                    ExprKind::Unary {
+                        op,
+                        rhs: Box::new(expr),
+                    },
+                    start..end,
+                ))
+            }
             _ => Err(CompilerError::UnexpectedToken {
                 expected: "expresyon".to_string(),
                 found: current_tok.lexeme().to_string(),
@@ -496,6 +524,12 @@ impl<'ctx> Parser<'ctx> {
             //         },
             //     })
             // }
+            TokenKind::Star => {
+                self.advance();
+
+                let pointee = self.parse_type()?;
+                Ok(TolType::Pointer(Box::new(pointee)))
+            }
             _ => {
                 let found = self.peek();
                 let (found, token_span) = { (found.lexeme().to_string(), found.span().into()) };

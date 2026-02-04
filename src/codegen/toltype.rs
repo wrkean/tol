@@ -26,6 +26,10 @@ impl<W: Write> GenC<W> for TolType {
             TolType::Bool => write!(out, "bool"),
             TolType::UnknownIdentifier(s) => write!(out, "{s}"),
             TolType::Void => write!(out, "void"),
+            TolType::Pointer(p) => {
+                p.gen_c(out, ctx)?;
+                write!(out, "*")
+            }
             TolType::UnsizedInteger | TolType::UnsizedFloat | TolType::Unknown | TolType::Error => {
                 unreachable!()
             }

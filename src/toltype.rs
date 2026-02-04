@@ -1,4 +1,4 @@
-use std::{cmp::Ordering, fmt};
+use std::{cmp::Ordering, fmt, ops::Deref};
 
 use crate::{
     compiler::error::CompilerError,
@@ -27,6 +27,8 @@ pub enum TolType {
     Byte,
     Char,
     Bool,
+
+    Pointer(Box<TolType>),
 
     // Composites
     UnknownIdentifier(String),
@@ -126,6 +128,14 @@ impl TolType {
             // unsized float
             (F32, UnsizedFloat) | (UnsizedFloat, F32) => Some(F32),
             (F64, UnsizedFloat) | (UnsizedFloat, F64) => Some(F64),
+
+            (Pointer(t1), Pointer(t2)) => {
+                if t1 == t2 {
+                    Some(Pointer(Box::new(t1.deref().clone())))
+                } else {
+                    None
+                }
+            }
 
             // Arrays and slices
             _ => None,
@@ -320,6 +330,7 @@ impl fmt::Display for TolType {
             TolType::Void => write!(f, "void"),
             TolType::UnknownIdentifier(s) => write!(f, "{s}"),
             TolType::Unknown => write!(f, "<Unknown>"),
+            TolType::Pointer(p) => write!(f, "*{}", p),
             TolType::Error => unreachable!(),
         }
     }

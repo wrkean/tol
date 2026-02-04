@@ -69,4 +69,8 @@ pub enum ExprKind {
         callee: Box<Expr>,
         args: Vec<Expr>,
     },
+    Unary {
+        op: Token,
+        rhs: Box<Expr>,
+    },
 }

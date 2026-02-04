@@ -405,6 +405,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                 Ok(ty)
             }
             ExprKind::Binary { .. } => self.analyze_binary(expr),
+            ExprKind::Unary { .. } => self.analyze_unary(expr),
             ExprKind::FnCall { .. } => self.analyze_fncall(expr),
             ExprKind::ArrayLit(_) => Err(CompilerError::Custom {
                 error_msg: "Ang array ([...]) ay hindi muna pinapayagan gamitin sa ngayon"
@@ -529,6 +530,37 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
             }
             _ => unreachable!(),
         }
+    }
+
+    fn analyze_unary(&mut self, unary: &mut Expr) -> Result<TolType, CompilerError> {
+        let ExprKind::Unary { op, rhs } = unary.kind_mut() else {
+            unreachable!()
+        };
+
+        let rhs_span = rhs.span();
+        let rhs_type = self.analyze_expr(rhs)?;
+        let ty = match op.kind() {
+            TokenKind::Amper => TolType::Pointer(Box::new(rhs_type)),
+            TokenKind::Star => {
+                if !matches!(rhs_type, TolType::Pointer(_)) {
+                    return Err(CompilerError::UnexpectedType {
+                        expected: "pointer (*T)".to_string(),
+                        found: rhs_type.to_string(),
+                        expr_span: rhs_span.into(),
+                    });
+                }
+
+                if let TolType::Pointer(p) = rhs_type {
+                    *p
+                } else {
+                    unreachable!()
+                }
+            }
+            _ => unreachable!(),
+        };
+
+        unary.set_ty(ty.clone());
+        Ok(ty)
     }
 
     fn analyze_fncall(&mut self, expr: &mut Expr) -> Result<TolType, CompilerError> {

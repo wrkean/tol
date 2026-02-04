@@ -1,0 +1,5 @@
+paraan una() {
+    ang x na i32 = 5
+    ang y na *i32 = &x;
+    ang z na i32 = *y
+}

@@ -58,6 +58,13 @@ impl<W: Write> GenC<W> for Expr {
                 // write!(out, "}}")
                 Ok(())
             }
+            ExprKind::Unary { op, rhs } => {
+                write!(out, "({}", op.lexeme());
+                rhs.gen_c(out, ctx)?;
+                write!(out, ")")?;
+
+                Ok(())
+            }
         }
     }
 }
