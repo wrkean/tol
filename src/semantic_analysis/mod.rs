@@ -321,7 +321,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
     }
 
     fn analyze_ibalik(&mut self, ibalik: &mut Stmt) -> Result<(), CompilerError> {
-        let StmtKind::Ibalik { rhs } = ibalik.kind() else {
+        let StmtKind::Ibalik { rhs } = ibalik.kind_mut() else {
             unreachable!()
         };
 
@@ -374,7 +374,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         Ok(())
     }
 
-    fn analyze_expr(&mut self, expr: &Expr) -> Result<TolType, CompilerError> {
+    fn analyze_expr(&mut self, expr: &mut Expr) -> Result<TolType, CompilerError> {
         match expr.kind() {
             ExprKind::Integer(_) => Ok(TolType::UnsizedInteger),
             ExprKind::Float(_) => Ok(TolType::UnsizedFloat),
@@ -387,7 +387,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         }
     }
 
-    fn analyze_ident(&mut self, ident: &Expr) -> Result<TolType, CompilerError> {
+    fn analyze_ident(&mut self, ident: &mut Expr) -> Result<TolType, CompilerError> {
         let ExprKind::Identifier(id) = ident.kind() else {
             unreachable!()
         };
@@ -402,8 +402,8 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         Ok(sym.kind().ty().clone())
     }
 
-    fn analyze_binary(&mut self, binary: &Expr) -> Result<TolType, CompilerError> {
-        let ExprKind::Binary { left, op, right } = binary.kind() else {
+    fn analyze_binary(&mut self, binary: &mut Expr) -> Result<TolType, CompilerError> {
+        let ExprKind::Binary { left, op, right } = binary.kind_mut() else {
             unreachable!()
         };
 
@@ -490,8 +490,8 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         }
     }
 
-    fn analyze_fncall(&mut self, expr: &Expr) -> Result<TolType, CompilerError> {
-        let ExprKind::FnCall { callee, args } = expr.kind() else {
+    fn analyze_fncall(&mut self, expr: &mut Expr) -> Result<TolType, CompilerError> {
+        let ExprKind::FnCall { callee, args } = expr.kind_mut() else {
             unreachable!()
         };
 
@@ -509,7 +509,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                 })?;
 
         match sym.kind().clone() {
-            SymbolKind::Fn { ret_ty, params } => {
+            SymbolKind::Fn { ret_ty, mut params } => {
                 let params_span_start = sym.span_ref().start; // Name of the function
                 let params_span_end = if params.is_empty() {
                     sym.span_ref().end
@@ -524,7 +524,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                     args.last().unwrap().span_ref().end
                 };
                 self.check_call(
-                    &params,
+                    &mut params,
                     args,
                     params_span_start..params_span_end,
                     args_span_start..args_span_end,
@@ -539,8 +539,8 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         }
     }
 
-    fn analyze_arraylit(&mut self, arraylit: &Expr) -> Result<TolType, CompilerError> {
-        let ExprKind::ArrayLit(vex) = arraylit.kind() else {
+    fn analyze_arraylit(&mut self, arraylit: &mut Expr) -> Result<TolType, CompilerError> {
+        let ExprKind::ArrayLit(vex) = arraylit.kind_mut() else {
             unreachable!()
         };
 
@@ -551,8 +551,8 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
             });
         }
 
-        let expected_elem_ty = self.analyze_expr(&vex[0])?;
-        for ex in vex {
+        let expected_elem_ty = self.analyze_expr(&mut vex[0])?;
+        for ex in vex.iter_mut() {
             let elem_ty = self.analyze_expr(ex)?;
             if expected_elem_ty.coerce(&elem_ty).is_none() {
                 return Err(CompilerError::ArrayLitTypeMismatch {
@@ -570,8 +570,8 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
 
     fn check_call(
         &mut self,
-        params: &[Param],
-        args: &[Expr],
+        params: &mut [Param],
+        args: &mut [Expr],
         params_span: Span,
         args_span: Span,
     ) -> Result<(), CompilerError> {
@@ -584,7 +584,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
             });
         }
 
-        for (param, arg) in params.iter().zip(args) {
+        for (param, arg) in params.iter_mut().zip(args) {
             let arg_ty = self.analyze_expr(arg)?;
             param
                 .ty()

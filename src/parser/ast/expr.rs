@@ -38,6 +38,10 @@ impl Expr {
     pub fn is_callable(&self) -> bool {
         matches!(self.kind, ExprKind::Identifier(_))
     }
+
+    pub fn kind_mut(&mut self) -> &mut ExprKind {
+        &mut self.kind
+    }
 }
 
 #[derive(Debug)]
