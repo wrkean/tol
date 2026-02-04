@@ -83,6 +83,7 @@ impl<'gctx> CodeGenerator<'gctx> {
 
     fn generate_prelude(&mut self) -> io::Result<()> {
         let out = &mut self.out;
+        let ctx = &mut self.ctx;
 
         writeln!(out, "#include <stdint.h>")?;
         writeln!(out, "#include <stdbool.h>")?;
@@ -104,8 +105,28 @@ typedef struct {}##inner_ty {{ \
         // Create struct declarations
         for (_, ty) in self.global_ctx.initialized_slice_types() {
             write!(out, "DEFINE_TOL_SLICE(");
-            ty.gen_c(out, &mut self.ctx)?;
+            ty.gen_c(out, ctx)?;
             writeln!(out, ");")?;
+
+            // This is a function definition for transforming an array into a slice. It looks like:
+            //     TolSlice_<type> TolSlice_<type>_from_array(<type>* data, size_t len) {
+            //          return (TolSlice_<type>{ .data = data, .len = len };)
+            //     }
+            write!(out, "{}", TOL_SLICE_TYPE_NAME);
+            ty.gen_c(out, ctx)?;
+            write!(out, " {}", TOL_SLICE_TYPE_NAME)?;
+            ty.gen_c(out, ctx)?;
+            write!(out, "_from_array(")?;
+            ty.gen_c(out, ctx)?;
+            writeln!(out, "* data, size_t len) {{")?;
+            write!(out, "    return ({}", TOL_SLICE_TYPE_NAME)?;
+            ty.gen_c(out, ctx)?;
+            write!(
+                out,
+                r"){{.data = data, .len = len}};
+}}
+" // Newline intentional
+            )?;
         }
 
         Ok(())

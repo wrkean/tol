@@ -214,13 +214,16 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                 .declare_symbol(ident.lexeme(), kind, ident.span())?;
         }
 
-        let rhs_type = self.analyze_expr(rhs)?;
-        let coerced_ty = ty.coerce(&rhs_type).ok_or(CompilerError::TypeMismatch {
-            ty1: ty.to_string(),
-            ty2: rhs_type.to_string(),
-            ty1_span: ident.span().into(),
-            ty2_span: rhs.span().into(),
-        })?;
+        let mut rhs_type = self.analyze_expr(rhs)?;
+        println!("rhs_type: {rhs_type}");
+        if !ty.coerce_mut(&mut rhs_type) {
+            return Err(CompilerError::TypeMismatch {
+                ty1: ty.to_string(),
+                ty2: rhs_type.to_string(),
+                ty1_span: ident.span().into(),
+                ty2_span: rhs.span().into(),
+            });
+        }
         rhs.set_ty(rhs_type);
 
         Ok(())

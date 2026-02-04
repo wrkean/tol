@@ -46,6 +46,10 @@ impl Expr {
     pub fn set_ty(&mut self, ty: TolType) {
         self.ty = ty;
     }
+
+    pub fn ty(&self) -> &TolType {
+        &self.ty
+    }
 }
 
 #[derive(Debug)]

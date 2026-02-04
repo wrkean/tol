@@ -3,6 +3,7 @@ use std::io::{self, Write};
 use crate::{
     codegen::{CodegenCtx, GenC},
     parser::ast::expr::{Expr, ExprKind},
+    toltype::TolType,
 };
 
 impl<W: Write> GenC<W> for Expr {
@@ -39,6 +40,13 @@ impl<W: Write> GenC<W> for Expr {
                 Ok(())
             }
             ExprKind::ArrayLit(exprs) => {
+                write!(out, "(")?;
+                if let TolType::Array { inner, len } = self.ty() {
+                    inner.gen_c(out, ctx)?;
+                    write!(out, "[{}])", len)?;
+                } else {
+                    unreachable!()
+                }
                 write!(out, "{{")?;
                 for (i, ex) in exprs.iter().enumerate() {
                     ex.gen_c(out, ctx)?;

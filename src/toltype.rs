@@ -154,6 +154,171 @@ impl TolType {
         initial_res
     }
 
+    pub fn coerce_mut(&mut self, other: &mut Self) -> bool {
+        use TolType::*;
+
+        if self == other {
+            return true;
+        }
+
+        match (&mut *self, &mut *other) {
+            // signed ints
+            (I8, I16) | (I16, I8) => {
+                *self = TolType::I16;
+                *other = TolType::I16;
+                true
+            }
+            (I8, I32) | (I32, I8) => {
+                *self = TolType::I32;
+                *other = TolType::I32;
+                true
+            }
+            (I8, I64) | (I64, I8) => {
+                *self = TolType::I64;
+                *other = TolType::I64;
+                true
+            }
+            (I16, I32) | (I32, I16) => {
+                *self = TolType::I32;
+                *other = TolType::I32;
+                true
+            }
+            (I16, I64) | (I64, I16) => {
+                *self = TolType::I64;
+                *other = TolType::I64;
+                true
+            }
+            (I32, I64) | (I64, I32) => {
+                *self = TolType::I64;
+                *other = TolType::I64;
+                true
+            }
+
+            // unsigned ints
+            (U8, U16) | (U16, U8) => {
+                *self = TolType::U16;
+                *other = TolType::U16;
+                true
+            }
+            (U8, U32) | (U32, U8) => {
+                *self = TolType::U32;
+                *other = TolType::U32;
+                true
+            }
+            (U8, U64) | (U64, U8) => {
+                *self = TolType::U64;
+                *other = TolType::U64;
+                true
+            }
+            (U16, U32) | (U32, U16) => {
+                *self = TolType::U32;
+                *other = TolType::U32;
+                true
+            }
+            (U16, U64) | (U64, U16) => {
+                *self = TolType::U64;
+                *other = TolType::U64;
+                true
+            }
+            (U32, U64) | (U64, U32) => {
+                *self = TolType::U64;
+                *other = TolType::U64;
+                true
+            }
+
+            (F32, F64) | (F64, F32) => {
+                *self = TolType::F64;
+                *other = TolType::F64;
+                true
+            }
+
+            // unsized integer
+            (I8, UnsizedInteger) | (UnsizedInteger, I8) => {
+                *self = TolType::I8;
+                *other = TolType::I8;
+                true
+            }
+            (I16, UnsizedInteger) | (UnsizedInteger, I16) => {
+                *self = TolType::I16;
+                *other = TolType::I16;
+                true
+            }
+            (I32, UnsizedInteger) | (UnsizedInteger, I32) => {
+                *self = TolType::I32;
+                *other = TolType::I32;
+                true
+            }
+            (I64, UnsizedInteger) | (UnsizedInteger, I64) => {
+                *self = TolType::I64;
+                *other = TolType::I64;
+                true
+            }
+            (ISize, UnsizedInteger) | (UnsizedInteger, ISize) => {
+                *self = TolType::ISize;
+                *other = TolType::ISize;
+                true
+            }
+            (U8, UnsizedInteger) | (UnsizedInteger, U8) => {
+                *self = TolType::ISize;
+                *other = TolType::U8;
+                true
+            }
+            (U16, UnsizedInteger) | (UnsizedInteger, U16) => {
+                *self = TolType::U16;
+                *other = TolType::U16;
+                true
+            }
+            (U32, UnsizedInteger) | (UnsizedInteger, U32) => {
+                *self = TolType::U32;
+                *other = TolType::U32;
+                true
+            }
+            (U64, UnsizedInteger) | (UnsizedInteger, U64) => {
+                *self = TolType::U64;
+                *other = TolType::U64;
+                true
+            }
+            (USize, UnsizedInteger) | (UnsizedInteger, USize) => {
+                *self = TolType::USize;
+                *other = TolType::USize;
+                true
+            }
+
+            // unsized float
+            (F32, UnsizedFloat) | (UnsizedFloat, F32) => {
+                *self = TolType::F32;
+                *other = TolType::F32;
+                true
+            }
+            (F64, UnsizedFloat) | (UnsizedFloat, F64) => {
+                *self = TolType::F64;
+                *other = TolType::F64;
+                true
+            }
+
+            // Arrays and slices
+            (
+                Array {
+                    inner: in1,
+                    len: l1,
+                },
+                Array {
+                    inner: in2,
+                    len: l2,
+                },
+            ) => match l1.cmp(&l2) {
+                Ordering::Less => false,
+                Ordering::Equal | Ordering::Greater => {
+                    *l2 = *l1;
+                    in1.coerce_mut(in2)
+                }
+            },
+            (Array { .. }, Slice { .. }) => false,
+            (Slice { inner: in_slc }, Array { inner: in_arr, .. }) => in_slc.coerce_mut(in_arr),
+            _ => false,
+        }
+    }
+
     pub fn is_numeric(&self) -> bool {
         self.is_integer() || self.is_float()
     }
