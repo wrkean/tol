@@ -42,6 +42,10 @@ impl Expr {
     pub fn kind_mut(&mut self) -> &mut ExprKind {
         &mut self.kind
     }
+
+    pub fn set_ty(&mut self, ty: TolType) {
+        self.ty = ty;
+    }
 }
 
 #[derive(Debug)]

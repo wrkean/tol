@@ -215,12 +215,13 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         }
 
         let rhs_type = self.analyze_expr(rhs)?;
-        ty.coerce(&rhs_type).ok_or(CompilerError::TypeMismatch {
+        let coerced_ty = ty.coerce(&rhs_type).ok_or(CompilerError::TypeMismatch {
             ty1: ty.to_string(),
             ty2: rhs_type.to_string(),
             ty1_span: ident.span().into(),
             ty2_span: rhs.span().into(),
         })?;
+        rhs.set_ty(rhs_type);
 
         Ok(())
     }
@@ -374,13 +375,30 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         Ok(())
     }
 
+    // Analyzes expression, provide type for the expression node, and returns that type
     fn analyze_expr(&mut self, expr: &mut Expr) -> Result<TolType, CompilerError> {
         match expr.kind() {
-            ExprKind::Integer(_) => Ok(TolType::UnsizedInteger),
-            ExprKind::Float(_) => Ok(TolType::UnsizedFloat),
+            ExprKind::Integer(_) => {
+                let ty = TolType::UnsizedInteger;
+                expr.set_ty(ty.clone());
+                Ok(ty)
+            }
+            ExprKind::Float(_) => {
+                let ty = TolType::UnsizedFloat;
+                expr.set_ty(ty.clone());
+                Ok(ty)
+            }
             ExprKind::Identifier(_) => self.analyze_ident(expr),
-            ExprKind::Char(_) => Ok(TolType::Char),
-            ExprKind::Boolean(_) => Ok(TolType::Bool),
+            ExprKind::Char(_) => {
+                let ty = TolType::Char;
+                expr.set_ty(ty.clone());
+                Ok(ty)
+            }
+            ExprKind::Boolean(_) => {
+                let ty = TolType::Bool;
+                expr.set_ty(ty.clone());
+                Ok(ty)
+            }
             ExprKind::Binary { .. } => self.analyze_binary(expr),
             ExprKind::FnCall { .. } => self.analyze_fncall(expr),
             ExprKind::ArrayLit(_) => self.analyze_arraylit(expr),
@@ -399,7 +417,10 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                 symbol_span: ident.span().into(),
             })?;
 
-        Ok(sym.kind().ty().clone())
+        let ty = sym.kind().ty().clone();
+        ident.set_ty(ty.clone());
+
+        Ok(ty)
     }
 
     fn analyze_binary(&mut self, binary: &mut Expr) -> Result<TolType, CompilerError> {
@@ -419,13 +440,15 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
             | TokenKind::Slash => {
                 let left_ty = self.analyze_expr(left)?;
                 let right_ty = self.analyze_expr(right)?;
-                left_ty
+                let ty = left_ty
                     .coerce(&right_ty)
                     .ok_or(CompilerError::TypeMismatchInExpr {
                         ty1: left_ty.to_string(),
                         ty2: right_ty.to_string(),
                         expr_span: binary.span().into(),
-                    })
+                    })?;
+                binary.set_ty(ty.clone());
+                Ok(ty)
             }
             TokenKind::PipePipe | TokenKind::AmperAmper => {
                 let left_ty = self.analyze_expr(left)?;
@@ -452,7 +475,9 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                     return Err(CompilerError::RelatedErrors { errors });
                 }
 
-                Ok(TolType::Bool)
+                let ty = TolType::Bool;
+                binary.set_ty(ty.clone());
+                Ok(ty)
             }
             TokenKind::EqualEqual
             | TokenKind::BangEqual
@@ -484,7 +509,9 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                     return Err(CompilerError::RelatedErrors { errors });
                 }
 
-                Ok(TolType::Bool)
+                let ty = TolType::Bool;
+                binary.set_ty(ty.clone());
+                Ok(ty)
             }
             _ => unreachable!(),
         }
@@ -530,6 +557,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                     args_span_start..args_span_end,
                 )?;
 
+                expr.set_ty(ret_ty.clone());
                 Ok(ret_ty)
             }
             SymbolKind::Var { .. } => Err(CompilerError::CallingNonFunction {
@@ -562,10 +590,12 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
             }
         }
 
-        Ok(TolType::Array {
+        let ty = TolType::Array {
             inner: Box::new(expected_elem_ty),
             len: vex.len(),
-        })
+        };
+        arraylit.set_ty(ty.clone());
+        Ok(ty)
     }
 
     fn check_call(
