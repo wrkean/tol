@@ -311,6 +311,7 @@ impl TolType {
                     in1.coerce_mut(in2)
                 }
             },
+            (Slice { inner: in1 }, Slice { inner: in2 }) => in1.coerce_mut(in2),
             (Array { .. }, Slice { .. }) => false,
             (Slice { inner: in_slc }, Array { inner: in_arr, .. }) => in_slc.coerce_mut(in_arr),
             _ => false,

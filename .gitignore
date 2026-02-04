@@ -3,3 +3,4 @@
 
 compiler.log
 out.c
+tol_c_helper.h

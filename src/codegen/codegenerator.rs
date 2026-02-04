@@ -85,48 +85,15 @@ impl<'gctx> CodeGenerator<'gctx> {
         let out = &mut self.out;
         let ctx = &mut self.ctx;
 
-        writeln!(out, "#include <stdint.h>")?;
-        writeln!(out, "#include <stdbool.h>")?;
+        writeln!(out, "#include \"tol_c_helper.h\"")?;
 
         writeln!(out)?;
 
-        // Write slice struct declaration macro
-        writeln!(
-            out,
-            r"#define DEFINE_TOL_SLICE(inner_ty)  \
-typedef struct {}##inner_ty {{ \
-    inner_ty* data; \
-    size_t len; \
-}} {}##inner_ty
-", // Newline intentional
-            TOL_SLICE_TYPE_NAME, TOL_SLICE_TYPE_NAME
-        )?;
-
         // Create struct declarations
         for (_, ty) in self.global_ctx.initialized_slice_types() {
-            write!(out, "DEFINE_TOL_SLICE(");
+            write!(out, "DEFINE_TOL_SLICE({}, ", TOL_SLICE_TYPE_NAME);
             ty.gen_c(out, ctx)?;
-            writeln!(out, ");")?;
-
-            // This is a function definition for transforming an array into a slice. It looks like:
-            //     TolSlice_<type> TolSlice_<type>_from_array(<type>* data, size_t len) {
-            //          return (TolSlice_<type>{ .data = data, .len = len };)
-            //     }
-            write!(out, "{}", TOL_SLICE_TYPE_NAME);
-            ty.gen_c(out, ctx)?;
-            write!(out, " {}", TOL_SLICE_TYPE_NAME)?;
-            ty.gen_c(out, ctx)?;
-            write!(out, "_from_array(")?;
-            ty.gen_c(out, ctx)?;
-            writeln!(out, "* data, size_t len) {{")?;
-            write!(out, "    return ({}", TOL_SLICE_TYPE_NAME)?;
-            ty.gen_c(out, ctx)?;
-            write!(
-                out,
-                r"){{.data = data, .len = len}};
-}}
-" // Newline intentional
-            )?;
+            write!(out, ")");
         }
 
         Ok(())

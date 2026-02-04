@@ -1,3 +1,4 @@
 paraan foo(i na i32) i32 {
     ang x na []i32 = [12, 12 + 15]
+    ang y na [5]i32 = [1]
 }
