@@ -73,4 +73,8 @@ impl KungBranch {
     pub fn block_mut(&mut self) -> &mut Stmt {
         &mut self.block
     }
+
+    pub fn cond_mut(&mut self) -> &mut Option<Expr> {
+        &mut self.cond
+    }
 }

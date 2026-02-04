@@ -164,7 +164,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         declare_pass::declare(&ast, &mut self.ctx, self.compiler_ctx.error_reporter_mut());
         type_validator::validate_types_in_ast(&mut ast, &mut self.ctx, self.global_ctx);
 
-        for stmt in ast.iter() {
+        for stmt in ast.iter_mut() {
             self.analyze_stmt(stmt).unwrap_or_else(|e| {
                 self.compiler_ctx.error_reporter_mut().add_error(e);
             });
@@ -177,7 +177,7 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         &mut self.ctx
     }
 
-    fn analyze_stmt(&mut self, stmt: &Stmt) -> Result<(), CompilerError> {
+    fn analyze_stmt(&mut self, stmt: &mut Stmt) -> Result<(), CompilerError> {
         match stmt.kind() {
             StmtKind::AngDapat { .. } => self.analyze_angdapat(stmt),
             StmtKind::Paraan { .. } => self.analyze_paraan(stmt),
@@ -190,13 +190,13 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         }
     }
 
-    fn analyze_angdapat(&mut self, angdapat: &Stmt) -> Result<(), CompilerError> {
+    fn analyze_angdapat(&mut self, angdapat: &mut Stmt) -> Result<(), CompilerError> {
         let StmtKind::AngDapat {
             is_mut,
             ident,
             ty,
             rhs,
-        } = angdapat.kind()
+        } = angdapat.kind_mut()
         else {
             unreachable!()
         };
@@ -225,13 +225,13 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         Ok(())
     }
 
-    fn analyze_paraan(&mut self, paraan: &Stmt) -> Result<(), CompilerError> {
+    fn analyze_paraan(&mut self, paraan: &mut Stmt) -> Result<(), CompilerError> {
         let StmtKind::Paraan {
             ident,
             params,
             return_ty,
             block,
-        } = paraan.kind()
+        } = paraan.kind_mut()
         else {
             unreachable!()
         };
@@ -268,8 +268,8 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         Ok(())
     }
 
-    fn analyze_habang(&mut self, habang: &Stmt) -> Result<(), CompilerError> {
-        let StmtKind::Habang { cond, block } = habang.kind() else {
+    fn analyze_habang(&mut self, habang: &mut Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Habang { cond, block } = habang.kind_mut() else {
             unreachable!()
         };
 
@@ -286,14 +286,15 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         Ok(())
     }
 
-    fn analyze_kung(&mut self, kung: &Stmt) -> Result<(), CompilerError> {
-        let StmtKind::Kung { branches } = kung.kind() else {
+    fn analyze_kung(&mut self, kung: &mut Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Kung { branches } = kung.kind_mut() else {
             unreachable!()
         };
 
-        for (i, branch) in branches.iter().enumerate() {
-            let is_at_last = i == branches.len() - 1;
-            match branch.cond() {
+        let branches_len = branches.len();
+        for (i, branch) in branches.iter_mut().enumerate() {
+            let is_at_last = i == branches_len - 1;
+            match branch.cond_mut() {
                 Some(cond) => {
                     let cond_ty = self.analyze_expr(cond)?;
                     if cond_ty != TolType::Bool {
@@ -313,13 +314,13 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                 }
             }
 
-            self.analyze_block(branch.block())?;
+            self.analyze_block(branch.block_mut())?;
         }
 
         Ok(())
     }
 
-    fn analyze_ibalik(&mut self, ibalik: &Stmt) -> Result<(), CompilerError> {
+    fn analyze_ibalik(&mut self, ibalik: &mut Stmt) -> Result<(), CompilerError> {
         let StmtKind::Ibalik { rhs } = ibalik.kind() else {
             unreachable!()
         };
@@ -357,8 +358,8 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
         Ok(())
     }
 
-    fn analyze_block(&mut self, block: &Stmt) -> Result<(), CompilerError> {
-        let StmtKind::Block { stmts } = block.kind() else {
+    fn analyze_block(&mut self, block: &mut Stmt) -> Result<(), CompilerError> {
+        let StmtKind::Block { stmts } = block.kind_mut() else {
             unreachable!()
         };
 

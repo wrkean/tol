@@ -1,14 +1,22 @@
-use crate::lexer::token::{Span, Token};
+use crate::{
+    lexer::token::{Span, Token},
+    toltype::TolType,
+};
 
 #[derive(Debug)]
 pub struct Expr {
     kind: ExprKind,
     span: Span,
+    ty: TolType,
 }
 
 impl Expr {
     pub fn new(kind: ExprKind, span: Span) -> Self {
-        Self { kind, span }
+        Self {
+            kind,
+            span,
+            ty: TolType::Unknown,
+        }
     }
 
     pub fn kind(&self) -> &ExprKind {
