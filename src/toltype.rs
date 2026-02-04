@@ -88,7 +88,11 @@ impl TolType {
     pub fn coerce(&self, other: &Self) -> Option<TolType> {
         use TolType::*;
 
-        let initial_res = match (self, other) {
+        if self == other {
+            return Some(self.clone());
+        }
+
+        match (self, other) {
             // signed ints
             (I8, I16) | (I16, I8) => Some(I16),
             (I8, I32) | (I32, I8) => Some(I32),
@@ -145,13 +149,7 @@ impl TolType {
                 in_slc.coerce(in_arr).map(|t| Slice { inner: Box::new(t) })
             }
             _ => None,
-        };
-
-        if self == other {
-            return Some(self.clone());
         }
-
-        initial_res
     }
 
     pub fn coerce_mut(&mut self, other: &mut Self) -> bool {
