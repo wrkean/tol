@@ -13,7 +13,6 @@ pub struct GlobalCompilerCtx {
     config: Config,
     module_table: Vec<Rc<Module>>,
     main_module: Option<Rc<Module>>,
-    initialized_slice_types: IndexMap<String, TolType>,
 }
 
 impl GlobalCompilerCtx {
@@ -23,7 +22,6 @@ impl GlobalCompilerCtx {
             config,
             module_table: Vec::new(),
             main_module: None,
-            initialized_slice_types: IndexMap::new(),
         }
     }
 
@@ -45,14 +43,6 @@ impl GlobalCompilerCtx {
 
     pub fn module_table(&self) -> &[Rc<Module>] {
         &self.module_table
-    }
-
-    pub fn add_new_slice_type(&mut self, ty: TolType) {
-        self.initialized_slice_types.insert(ty.to_string(), ty);
-    }
-
-    pub fn initialized_slice_types(&self) -> &IndexMap<String, TolType> {
-        &self.initialized_slice_types
     }
 }
 

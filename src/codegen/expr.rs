@@ -40,22 +40,23 @@ impl<W: Write> GenC<W> for Expr {
                 Ok(())
             }
             ExprKind::ArrayLit(exprs) => {
-                write!(out, "(")?;
-                if let TolType::Array { inner, len } = self.ty() {
-                    inner.gen_c(out, ctx)?;
-                    write!(out, "[{}])", len)?;
-                } else {
-                    unreachable!()
-                }
-                write!(out, "{{")?;
-                for (i, ex) in exprs.iter().enumerate() {
-                    ex.gen_c(out, ctx)?;
-
-                    if i != exprs.len() - 1 {
-                        write!(out, ", ")?;
-                    }
-                }
-                write!(out, "}}")
+                // write!(out, "(")?;
+                // if let TolType::Array { inner, len } = self.ty() {
+                //     inner.gen_c(out, ctx)?;
+                //     write!(out, "[{}])", len)?;
+                // } else {
+                //     unreachable!()
+                // }
+                // write!(out, "{{")?;
+                // for (i, ex) in exprs.iter().enumerate() {
+                //     ex.gen_c(out, ctx)?;
+                //
+                //     if i != exprs.len() - 1 {
+                //         write!(out, ", ")?;
+                //     }
+                // }
+                // write!(out, "}}")
+                Ok(())
             }
         }
     }

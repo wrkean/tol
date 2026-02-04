@@ -3,6 +3,8 @@ use std::{
     mem,
 };
 
+use miette::LabeledSpan;
+
 use crate::{
     compiler::{
         contexts::{CurrentCompilationCtx, GlobalCompilerCtx},
@@ -404,7 +406,16 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
             }
             ExprKind::Binary { .. } => self.analyze_binary(expr),
             ExprKind::FnCall { .. } => self.analyze_fncall(expr),
-            ExprKind::ArrayLit(_) => self.analyze_arraylit(expr),
+            ExprKind::ArrayLit(_) => Err(CompilerError::Custom {
+                error_msg: "Ang array ([...]) ay hindi muna pinapayagan gamitin sa ngayon"
+                    .to_string(),
+                labels: vec![LabeledSpan::new(
+                    Some("Tanggalin muna ito".to_string()),
+                    expr.span_ref().start,
+                    expr.span_ref().end - expr.span_ref().start,
+                )],
+                help: None,
+            }),
         }
     }
 
@@ -568,37 +579,6 @@ impl<'ctx, 'gctx> Analyzer<'ctx, 'gctx> {
                 declared_span: sym.span().into(),
             }),
         }
-    }
-
-    fn analyze_arraylit(&mut self, arraylit: &mut Expr) -> Result<TolType, CompilerError> {
-        let ExprKind::ArrayLit(vex) = arraylit.kind_mut() else {
-            unreachable!()
-        };
-
-        if vex.is_empty() {
-            return Ok(TolType::Array {
-                inner: Box::new(TolType::Unknown),
-                len: 0,
-            });
-        }
-
-        let expected_elem_ty = self.analyze_expr(&mut vex[0])?;
-        for ex in vex.iter_mut() {
-            let elem_ty = self.analyze_expr(ex)?;
-            if expected_elem_ty.coerce(&elem_ty).is_none() {
-                return Err(CompilerError::ArrayLitTypeMismatch {
-                    first_elem_ty: expected_elem_ty.to_string(),
-                    array_lit_span: arraylit.span().into(),
-                });
-            }
-        }
-
-        let ty = TolType::Array {
-            inner: Box::new(expected_elem_ty),
-            len: vex.len(),
-        };
-        arraylit.set_ty(ty.clone());
-        Ok(ty)
     }
 
     fn check_call(

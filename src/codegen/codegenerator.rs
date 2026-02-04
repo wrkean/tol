@@ -85,16 +85,9 @@ impl<'gctx> CodeGenerator<'gctx> {
         let out = &mut self.out;
         let ctx = &mut self.ctx;
 
-        writeln!(out, "#include \"tol_c_helper.h\"")?;
-
+        writeln!(out, "#include <stdbool.h>");
+        writeln!(out, "#include <stdint.h>");
         writeln!(out)?;
-
-        // Create struct declarations
-        for (_, ty) in self.global_ctx.initialized_slice_types() {
-            write!(out, "DEFINE_TOL_SLICE({}, ", TOL_SLICE_TYPE_NAME);
-            ty.gen_c(out, ctx)?;
-            write!(out, ")");
-        }
 
         Ok(())
     }

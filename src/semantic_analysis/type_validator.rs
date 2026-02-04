@@ -50,27 +50,11 @@ fn validate_stmt_types(stmt: &mut Stmt, ctx: &mut AnalyzerCtx, global_ctx: &mut 
     }
 }
 
+#[allow(clippy::single_match)]
 fn validate_type(ty: &mut TolType, ctx: &mut AnalyzerCtx, global_ctx: &mut GlobalCompilerCtx) {
     match ty {
         // TODO: UPDATE once composite types are implemented
         TolType::UnknownIdentifier(s) => todo!("{s}"),
-        TolType::Array { inner, .. } => {
-            validate_type(inner, ctx, global_ctx);
-        }
-        TolType::Slice { inner } => {
-            validate_type(inner, ctx, global_ctx);
-            declare_slice_type(ty.clone(), global_ctx);
-        }
         _ => {}
-    }
-}
-
-fn declare_slice_type(array_ty: TolType, global_ctx: &mut GlobalCompilerCtx) {
-    match array_ty {
-        TolType::Slice { inner } => {
-            declare_slice_type(*inner.clone(), global_ctx);
-            global_ctx.add_new_slice_type(*inner);
-        }
-        _ => global_ctx.add_new_slice_type(array_ty),
     }
 }

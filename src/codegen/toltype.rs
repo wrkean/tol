@@ -29,11 +29,6 @@ impl<W: Write> GenC<W> for TolType {
             TolType::UnsizedInteger | TolType::UnsizedFloat | TolType::Unknown | TolType::Error => {
                 unreachable!()
             }
-            TolType::Array { inner, .. } => inner.gen_c(out, ctx),
-            TolType::Slice { inner } => {
-                write!(out, "{}", TOL_SLICE_TYPE_NAME)?;
-                inner.gen_c(out, ctx)
-            }
         }
     }
 }

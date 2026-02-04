@@ -30,8 +30,8 @@ pub enum TolType {
 
     // Composites
     UnknownIdentifier(String),
-    Array { inner: Box<TolType>, len: usize },
-    Slice { inner: Box<TolType> },
+    // Array { inner: Box<TolType>, len: usize },
+    // Slice { inner: Box<TolType> },
 
     // Special
     Void,
@@ -128,26 +128,6 @@ impl TolType {
             (F64, UnsizedFloat) | (UnsizedFloat, F64) => Some(F64),
 
             // Arrays and slices
-            (
-                Array {
-                    inner: in1,
-                    len: l1,
-                },
-                Array {
-                    inner: in2,
-                    len: l2,
-                },
-            ) => match l1.cmp(l2) {
-                Ordering::Less => None,
-                Ordering::Equal | Ordering::Greater => in1.coerce(in2).map(|t| Array {
-                    inner: Box::new(t),
-                    len: *l1,
-                }),
-            },
-            (Array { .. }, Slice { .. }) => None,
-            (Slice { inner: in_slc }, Array { inner: in_arr, .. }) => {
-                in_slc.coerce(in_arr).map(|t| Slice { inner: Box::new(t) })
-            }
             _ => None,
         }
     }
@@ -293,27 +273,6 @@ impl TolType {
                 *other = TolType::F64;
                 true
             }
-
-            // Arrays and slices
-            (
-                Array {
-                    inner: in1,
-                    len: l1,
-                },
-                Array {
-                    inner: in2,
-                    len: l2,
-                },
-            ) => match l1.cmp(&l2) {
-                Ordering::Less => false,
-                Ordering::Equal | Ordering::Greater => {
-                    *l2 = *l1;
-                    in1.coerce_mut(in2)
-                }
-            },
-            (Slice { inner: in1 }, Slice { inner: in2 }) => in1.coerce_mut(in2),
-            (Array { .. }, Slice { .. }) => false,
-            (Slice { inner: in_slc }, Array { inner: in_arr, .. }) => in_slc.coerce_mut(in_arr),
             _ => false,
         }
     }
@@ -361,8 +320,6 @@ impl fmt::Display for TolType {
             TolType::Void => write!(f, "void"),
             TolType::UnknownIdentifier(s) => write!(f, "{s}"),
             TolType::Unknown => write!(f, "<Unknown>"),
-            TolType::Array { inner, len } => write!(f, "[{}]{}", len, inner),
-            TolType::Slice { inner } => write!(f, "[]{}", inner),
             TolType::Error => unreachable!(),
         }
     }

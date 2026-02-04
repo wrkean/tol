@@ -376,22 +376,6 @@ impl<'ctx> Parser<'ctx> {
 
                 Ok(expr)
             }
-            TokenKind::LBracket => {
-                let start = self.advance().span_ref().start;
-
-                let mut elems = Vec::new();
-                while self.peek().kind() != &TokenKind::RBracket {
-                    elems.push(self.parse_expression(0)?);
-                    consume_delimiter_or_optional_comma!(self, TokenKind::RBracket, "`]`")
-                }
-
-                let end = self
-                    .consume(TokenKind::RBracket, "`]`", None)?
-                    .span_ref()
-                    .end;
-
-                Ok(Expr::new(ExprKind::ArrayLit(elems), start..end))
-            }
             _ => Err(CompilerError::UnexpectedToken {
                 expected: "expresyon".to_string(),
                 found: current_tok.lexeme().to_string(),
@@ -477,41 +461,41 @@ impl<'ctx> Parser<'ctx> {
             TokenKind::Identifier => Ok(TolType::UnknownIdentifier(
                 self.advance().lexeme().to_string(),
             )),
-            TokenKind::LBracket => {
-                self.advance();
-
-                let size_tok = match self.peek().kind() {
-                    TokenKind::Integer => Some(self.advance()),
-                    TokenKind::RBracket => None,
-                    _ => {
-                        return Err(CompilerError::UnexpectedToken {
-                            expected: "integer".to_string(),
-                            found: self.peek().lexeme().to_string(),
-                            token_span: self.peek().span().into(),
-                            help: Some("Mga integer lamang ang pwede sa loob ng `[ ]`".to_string()),
-                        });
-                    }
-                }
-                .cloned();
-
-                self.consume(TokenKind::RBracket, "`]`", None)?;
-
-                let inner = self.parse_type()?;
-                Ok(match size_tok {
-                    Some(sz) => TolType::Array {
-                        inner: Box::new(inner),
-                        len: match sz.lexeme().parse::<usize>() {
-                            Ok(t) => t,
-                            Err(e) => {
-                                return Err(CompilerError::from_parse_int_with_span(e, sz.span()));
-                            }
-                        },
-                    },
-                    None => TolType::Slice {
-                        inner: Box::new(inner),
-                    },
-                })
-            }
+            // TokenKind::LBracket => {
+            //     self.advance();
+            //
+            //     let size_tok = match self.peek().kind() {
+            //         TokenKind::Integer => Some(self.advance()),
+            //         TokenKind::RBracket => None,
+            //         _ => {
+            //             return Err(CompilerError::UnexpectedToken {
+            //                 expected: "integer".to_string(),
+            //                 found: self.peek().lexeme().to_string(),
+            //                 token_span: self.peek().span().into(),
+            //                 help: Some("Mga integer lamang ang pwede sa loob ng `[ ]`".to_string()),
+            //             });
+            //         }
+            //     }
+            //     .cloned();
+            //
+            //     self.consume(TokenKind::RBracket, "`]`", None)?;
+            //
+            //     let inner = self.parse_type()?;
+            //     Ok(match size_tok {
+            //         Some(sz) => TolType::Array {
+            //             inner: Box::new(inner),
+            //             len: match sz.lexeme().parse::<usize>() {
+            //                 Ok(t) => t,
+            //                 Err(e) => {
+            //                     return Err(CompilerError::from_parse_int_with_span(e, sz.span()));
+            //                 }
+            //             },
+            //         },
+            //         None => TolType::Slice {
+            //             inner: Box::new(inner),
+            //         },
+            //     })
+            // }
             _ => {
                 let found = self.peek();
                 let (found, token_span) = { (found.lexeme().to_string(), found.span().into()) };
