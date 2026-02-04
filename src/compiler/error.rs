@@ -119,7 +119,7 @@ pub enum CompilerError {
         expr_span: SourceSpan,
     },
 
-    #[error("{}", format!("mismatch ng dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
+    #[error("{}", format!("hindi macoerce ang dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
     TypeMismatch {
         ty1: String,
         ty2: String,
@@ -131,7 +131,7 @@ pub enum CompilerError {
         ty2_span: SourceSpan,
     },
 
-    #[error("{}", format!("mismatch ng dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
+    #[error("{}", format!("hindi macoece ang dalawang tipo: `{ty1}` at `{ty2}`").bright_red())]
     TypeMismatchInExpr {
         ty1: String,
         ty2: String,
