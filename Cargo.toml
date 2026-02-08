@@ -6,7 +6,6 @@ edition = "2024"
 [dependencies]
 clap = { version = "4.5.54", features = ["derive"] }
 colored = "3.1.1"
-logos = "0.16.0"
 miette = { version = "7.6.0", features = ["fancy"] }
 thiserror = "2.0.18"
 derive_macro = { path = "./derive_macro" }
